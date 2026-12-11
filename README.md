@@ -7,9 +7,8 @@ A full-stack public health intelligence platform for Bangladesh dengue surveilla
 
 ```text
 dengueguard-bd/
-├── api/
-│   └── index.py                 # Official Vercel Python/Flask WSGI entrypoint
-├── vercel.json                  # Vercel Edge static rewrites & serverless config
+├── pyproject.toml               # Official Vercel Python/Flask entrypoint (backend.app:app) & dependencies
+├── vercel.json                  # Vercel Edge static rewrites & backend/app.py function config
 ├── .vercelignore                # Excludes .venv, tests, and offline raw archives
 ├── .env.example                 # Documented environment variable template
 ├── DEPLOYMENT.md                # Full Vercel + PostgreSQL + Vercel Blob deployment guide

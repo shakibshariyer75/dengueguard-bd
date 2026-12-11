@@ -1,9 +1,11 @@
 """Automated test suite for DengueGuard BD APIs, data validation, and edge cases."""
 
+import importlib
 import io
 import json
 import os
 import tempfile
+import tomllib
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -493,14 +495,41 @@ class DengueGuardTestCase(unittest.TestCase):
 
     # 10. Vercel Entrypoint, Static Assets & Clean Environment Storage Initialization
     def test_vercel_entrypoint_static_assets_and_health(self) -> None:
-        from api.index import app as vercel_app
+        pyproject_path = config_module.BASE_DIR / "pyproject.toml"
+        self.assertTrue(pyproject_path.exists(), "Missing root pyproject.toml")
+        pyproject = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+        entrypoint = pyproject["tool"]["vercel"]["entrypoint"]
+        self.assertEqual(entrypoint, "backend.app:app")
 
-        self.assertIs(vercel_app, app_module.app)
+        mod_name, attr_name = entrypoint.split(":", 1)
+        ep_mod = importlib.import_module(mod_name)
+        self.assertIs(getattr(ep_mod, attr_name), app_module.app)
+
+        req_lines = [
+            ln.strip()
+            for ln in (config_module.BASE_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
+            if ln.strip() and not ln.strip().startswith("#")
+        ]
+        self.assertEqual(sorted(pyproject["project"]["dependencies"]), sorted(req_lines))
+
+        # Obsolete api/index.py should not exist alongside pyproject.toml entrypoint
+        self.assertFalse((config_module.BASE_DIR / "api" / "index.py").exists())
+
         vercel_cfg = json.loads((config_module.BASE_DIR / "vercel.json").read_text(encoding="utf-8"))
-        self.assertIn("api/index.py", vercel_cfg["functions"])
-        self.assertGreaterEqual(len(vercel_cfg["rewrites"]), 4)
+        self.assertIn("backend/app.py", vercel_cfg["functions"])
+        self.assertNotIn("api/index.py", vercel_cfg["functions"])
+
+        rewrites = vercel_cfg["rewrites"]
+        self.assertEqual(len(rewrites), 3)
+        for rw in rewrites:
+            self.assertNotEqual(rw["destination"], "/api/index")
+        rewrite_sources = {rw["source"]: rw["destination"] for rw in rewrites}
+        self.assertEqual(rewrite_sources["/css/(.*)"], "/frontend/css/$1")
+        self.assertEqual(rewrite_sources["/js/(.*)"], "/frontend/js/$1")
+        self.assertEqual(rewrite_sources["/assets/(.*)"], "/frontend/assets/$1")
 
         for rel in (
+            "pyproject.toml",
             "frontend/index.html",
             "frontend/css/style.css",
             "frontend/js/app.js",
@@ -538,9 +567,34 @@ class DengueGuardTestCase(unittest.TestCase):
         self.assertIn(b"DengueGuard BD", root_res.data)
         root_res.close()
 
-        map_res = self.client.get("/api/map/divisions")
-        self.assertEqual(map_res.status_code, 200)
-        self.assertEqual(len(map_res.get_json()["geojson"]["features"]), 8)
+        # Verify static frontend assets and key API routes resolve 200, while unknown API returns 404
+        for static_url in (
+            "/css/style.css",
+            "/js/app.js",
+            "/js/charts.js",
+            "/js/dashboard.js",
+            "/js/map.js",
+            "/assets/images/logo-mark.svg",
+        ):
+            st_res = self.client.get(static_url)
+            self.assertEqual(st_res.status_code, 200, f"Static route failed: {static_url}")
+            st_res.close()
+
+        for api_url in (
+            "/api/dashboard",
+            "/api/map/divisions",
+            "/api/ml-status",
+            "/api/early-warning-research",
+            "/api/calibration",
+            "/api/forecast/readiness",
+            "/api/alerts",
+        ):
+            api_res = self.client.get(api_url)
+            self.assertEqual(api_res.status_code, 200, f"API route failed: {api_url}")
+
+        missing_api = self.client.get("/api/nonexistent-endpoint")
+        self.assertEqual(missing_api.status_code, 404)
+        self.assertEqual(missing_api.get_json()["error"], "API endpoint not found.")
 
     def test_clean_environment_init_storage(self) -> None:
         # Remove SQLite DB completely and verify verify_and_initialize recreates cleanly

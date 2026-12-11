@@ -1,0 +1,19 @@
+[project]
+name = "dengueguard-bd"
+version = "1.0.0"
+description = "DengueGuard BD — Public Health Surveillance, Early Warning Calibration, and Weather Intelligence"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "Flask>=3.0.0,<4.0.0",
+  "itsdangerous>=2.2.0,<3.0.0",
+  "joblib>=1.4.0,<2.0.0",
+  "pandas>=2.2.0,<3.0.0",
+  "psycopg[binary]>=3.2.0,<4.0.0",
+  "requests>=2.31.0,<3.0.0",
+  "scikit-learn>=1.5.0,<2.0.0",
+  "Werkzeug>=3.0.0,<4.0.0",
+]
+
+[tool.vercel]
+entrypoint = "backend.app:app"

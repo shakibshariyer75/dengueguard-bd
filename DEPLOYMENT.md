@@ -6,7 +6,7 @@ This guide covers deploying **DengueGuard BD** to **Vercel (Python/Flask Runtime
 
 ## 1. Vercel Compatibility Summary
 
-- **Entrypoint:** `api/index.py` exports the Flask WSGI `app` configured in `backend/app.py`.
+- **Entrypoint:** `pyproject.toml` configures `[tool.vercel] entrypoint = "backend.app:app"` using Vercel's native zero-config Flask runtime (preserving original `PATH_INFO` for `/`, `/healthz`, and `/api/*`).
 - **Runtime:** Python `3.12` (`.python-version`) matching local `scikit-learn` / `joblib` serialization.
 - **Static Assets:** Edge CDN rewrites in `vercel.json` serve `/css/*`, `/js/*`, and `/assets/*` directly from `frontend/`.
 - **ML & Data Bundle Size:**
@@ -73,9 +73,9 @@ Configure these in **Vercel -> Project -> Settings -> Environment Variables** (f
 
 ## 5. GitHub -> Vercel Deployment Steps
 
-1. Confirm `.gitignore` excludes `.env`, `.venv/`, `data/dengueguard.db`, and `data/uploads/raw/*` while keeping `api/`, `backend/`, `frontend/`, `models/`, `data/processed/`, `data/raw/bangladesh_divisions.geojson`, `requirements.txt`, `vercel.json`, and `.env.example` tracked.
+1. Confirm `.gitignore` excludes `.env`, `.venv/`, `data/dengueguard.db`, `data/uploads/raw/*`, and raw research subfolders while keeping `backend/`, `frontend/`, `models/`, `data/processed/`, `data/raw/bangladesh_divisions.geojson`, `pyproject.toml`, `requirements.txt`, `vercel.json`, and `.env.example` tracked.
 2. Push your repository to GitHub (`git init && git add . && git status` to double-check no secrets appear!).
 3. In the **Vercel Dashboard**, click **Add New... -> Project -> Import Git Repository**.
-4. Keep **Framework Preset** as **Other** (Vercel auto-detects `api/index.py` + `vercel.json`).
+4. Keep Vercel's detected **Flask** Framework Preset (configured via `pyproject.toml` + `vercel.json`).
 5. Add all Environment Variables listed in Section 3, attach your **Vercel Blob Store** & **PostgreSQL (`DATABASE_URL`)**, and click **Deploy**.
 6. Verify deployment health by visiting `https://<your-vercel-domain>/api/health` (`status: "ok"`, `database_backend: "postgres"`, `models_ready: true`).

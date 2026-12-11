@@ -15,11 +15,6 @@ data/uploads/
 # Dev/research tests & offline large raw inputs already materialized in data/processed & models/
 tests/
 ml/
-data/raw/dghs-cleanpulse/
-data/raw/nasa_power_2022_2024/
-data/raw/bangladesh-dengue-2018-2025/figures/
-data/raw/bangladesh-dengue-2018-2025/*.pdf
-data/raw/bangladesh-dengue-2018-2025/*.py
-
-# Raw research source datasets
-/data/raw/
+# Raw research datasets (exclude all large raw datasets/folders, keep only required GeoJSON)
+data/raw/*
+!data/raw/bangladesh_divisions.geojson

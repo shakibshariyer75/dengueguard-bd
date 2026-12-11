@@ -23,5 +23,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Raw research source datasets (keep locally, do not commit)
-/data/raw/
+# Raw research datasets (exclude contents of data/raw/, allow only required GeoJSON)
+data/raw/*
+!data/raw/bangladesh_divisions.geojson
