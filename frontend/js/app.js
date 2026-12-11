@@ -18,6 +18,17 @@ window.DengueGuardApp = (() => {
     alerts: "Early Warning & Advisories",
   };
 
+  const PAGE_SHORT_TITLES = {
+    landing: "Home",
+    overview: "Overview",
+    map: "Risk Map",
+    ai: "AI Audit",
+    weather: "Weather",
+    reports: "Reports",
+    prevention: "Prevention",
+    alerts: "Advisories",
+  };
+
   const ALLOWED_QUERY_PAGES = new Set([
     "overview",
     "map",
@@ -59,13 +70,18 @@ window.DengueGuardApp = (() => {
       landingView.classList.remove("hidden");
       appShell.classList.add("hidden");
       window.DengueGuardMap.initHeroMap();
+      loadLandingSnapshot();
       setTimeout(() => window.DengueGuardMap.invalidateAll(), 120);
     } else {
       landingView.classList.add("hidden");
       appShell.classList.remove("hidden");
 
       const crumb = document.getElementById("breadcrumb-current");
-      if (crumb) crumb.textContent = PAGE_TITLES[pageId];
+      if (crumb) {
+        const fullTitle = PAGE_TITLES[pageId];
+        const shortTitle = PAGE_SHORT_TITLES[pageId] || fullTitle;
+        crumb.innerHTML = `<span class="breadcrumb-full">${escapeHtml(fullTitle)}</span><span class="breadcrumb-short">${escapeHtml(shortTitle)}</span>`;
+      }
 
       document.querySelectorAll(".workspace-page").forEach((sec) => {
         sec.classList.toggle("hidden", sec.id !== `page-${pageId}`);
@@ -95,8 +111,44 @@ window.DengueGuardApp = (() => {
     setTimeout(() => window.DengueGuardMap.focusDivision(divisionId), 260);
   }
 
-  function openAiForDistrict() {
+  function openAiForDistrict(divisionId) {
     navigateTo("ai");
+    if (divisionId) {
+      setTimeout(() => {
+        const sel = document.getElementById("live-forecast-division");
+        if (sel && Array.from(sel.options || []).some((o) => o.value === divisionId)) {
+          sel.value = divisionId;
+          window.DengueGuardDashboard.checkLiveForecast();
+        }
+      }, 80);
+    }
+  }
+
+  async function loadLandingSnapshot() {
+    const periodEl = document.getElementById("landing-snap-period");
+    const casesEl = document.getElementById("landing-snap-cases");
+    const highEl = document.getElementById("landing-snap-high");
+    const deathsEl = document.getElementById("landing-snap-deaths");
+    const reportsEl = document.getElementById("landing-snap-reports");
+    if (!casesEl || !periodEl) return;
+
+    try {
+      const res = await fetch("/api/dashboard");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const s = data.summary || {};
+      casesEl.textContent = Number(s.total_2026_ytd_division_cases || 0).toLocaleString();
+      if (highEl) highEl.textContent = `${s.high_burden_divisions_count ?? 0} / 8`;
+      if (deathsEl) deathsEl.textContent = Number(s.total_2026_ytd_division_deaths || 0).toLocaleString();
+      if (reportsEl) reportsEl.textContent = Number(s.community_reports_count || 0).toLocaleString();
+      periodEl.textContent = `Coverage: ${s.surveillance_coverage || "Archived DGHS Snapshot"}`;
+    } catch {
+      periodEl.textContent = "Verified surveillance summary temporarily unavailable";
+      casesEl.textContent = "—";
+      if (highEl) highEl.textContent = "—";
+      if (deathsEl) deathsEl.textContent = "—";
+      if (reportsEl) reportsEl.textContent = "—";
+    }
   }
 
   function openWeatherForDistrict(divisionId) {
@@ -128,10 +180,70 @@ window.DengueGuardApp = (() => {
     document.getElementById("sidebar-backdrop")?.classList.remove("open");
   }
 
+  function escapeHtml(val) {
+    return String(val ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch]));
+  }
+
+  function formatDbBackendLabel(raw) {
+    const val = String(raw || "").toLowerCase();
+    if (val === "postgres" || val === "postgresql") return "PostgreSQL";
+    if (val === "sqlite") return "SQLite";
+    return "Surveillance DB";
+  }
+
   function closeAllPopovers() {
     document.getElementById("notif-popover")?.classList.add("hidden");
     document.getElementById("profile-popover")?.classList.add("hidden");
     document.getElementById("global-search-dropdown")?.classList.add("hidden");
+    const searchBox = document.getElementById("global-search-box");
+    const searchBtn = document.getElementById("mobile-search-toggle");
+    if (searchBox?.classList.contains("mobile-open")) {
+      searchBox.classList.remove("mobile-open");
+      searchBtn?.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  async function syncSystemHealth() {
+    const dot = document.getElementById("topbar-freshness-dot");
+    const pillText = document.getElementById("topbar-freshness-text");
+    const sbTitle = document.getElementById("sidebar-runtime-title");
+    const sbMeta = document.getElementById("sidebar-runtime-meta");
+
+    try {
+      const res = await fetch("/api/health");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const h = await res.json();
+      if (h.status !== "ok") throw new Error("Backend status degraded");
+
+      const dbLabel = formatDbBackendLabel(h.database_backend);
+      const dsCount = Array.isArray(h.datasets) ? h.datasets.length : 0;
+      const modelNote = h.models_ready ? "3 Models Ready" : "Models Pending";
+
+      dot?.classList.remove("is-degraded");
+      if (pillText) {
+        pillText.textContent = `${dbLabel} · ${dsCount} Audited Datasets`;
+      }
+      if (sbTitle) {
+        sbTitle.textContent = `Flask + ${dbLabel} Active`;
+      }
+      if (sbMeta) {
+        const envLabel = h.environment === "production" ? "Production" : "Local";
+        sbMeta.textContent = `${envLabel} · ${dsCount} datasets · ${modelNote}`;
+      }
+      return { ok: true, payload: h };
+    } catch (err) {
+      dot?.classList.add("is-degraded");
+      if (pillText) pillText.textContent = "API Status Unavailable";
+      if (sbTitle) sbTitle.textContent = "Health Check Unavailable";
+      if (sbMeta) sbMeta.textContent = "Unable to verify backend runtime status.";
+      return { ok: false, error: err.message };
+    }
   }
 
   async function openSystemModal() {
@@ -140,20 +252,39 @@ window.DengueGuardApp = (() => {
     const body = document.getElementById("system-modal-body");
     if (!modal || !body) return;
     modal.classList.remove("hidden");
-    body.innerHTML = `<div class="factor-row">Checking <code>/api/health</code>...</div>`;
+    body.innerHTML = `
+      <div class="factor-row">
+        <div class="skeleton-stack">
+          <div class="skeleton-line w-md"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line w-sm"></div>
+        </div>
+      </div>
+    `;
 
-    try {
-      const res = await fetch("/api/health");
-      const h = await res.json();
+    const result = await syncSystemHealth();
+    if (!result.ok) {
       body.innerHTML = `
-        <div class="factor-row"><strong>Service:</strong> ${h.service} (${h.status.toUpperCase()})</div>
-        <div class="factor-row"><strong>SQLite Database:</strong> ${h.database_ready ? "Connected" : "Unavailable"}</div>
-        <div class="factor-row"><strong>ADM1 GeoJSON Boundaries:</strong> ${h.geojson_available ? "Loaded (8 Divisions)" : "Missing"}</div>
-        <div class="factor-row"><strong>Audited Datasets Tracked:</strong> ${(h.datasets || []).length} tables in SQLite</div>
+        <div class="emergency-box">
+          <strong>Health check failed:</strong> ${escapeHtml(result.error || "Service unreachable.")}
+          <div class="state-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.openSystemModal()">Retry Health Check</button>
+          </div>
+        </div>
       `;
-    } catch (err) {
-      body.innerHTML = `<div class="emergency-box">Health check failed: ${err.message}</div>`;
+      return;
     }
+
+    const h = result.payload;
+    const dbLabel = formatDbBackendLabel(h.database_backend);
+    body.innerHTML = `
+      <div class="factor-row"><strong>Service:</strong> ${escapeHtml(h.service)} (${escapeHtml(String(h.status || "ok").toUpperCase())})</div>
+      <div class="factor-row"><strong>Environment:</strong> ${escapeHtml(h.environment === "production" ? "Production" : "Development")}</div>
+      <div class="factor-row"><strong>Database (${escapeHtml(dbLabel)}):</strong> ${h.database_ready ? "Connected" : "Unavailable"}</div>
+      <div class="factor-row"><strong>ML Calibration Artifacts:</strong> ${h.models_ready ? "Manifest &amp; 3 Joblib Bundles Verified" : "Pending / Missing"}</div>
+      <div class="factor-row"><strong>ADM1 GeoJSON Boundaries:</strong> ${h.geojson_available ? "Loaded (8 Divisions)" : "Missing"}</div>
+      <div class="factor-row"><strong>Audited Datasets Tracked:</strong> ${(h.datasets || []).length} metadata records</div>
+    `;
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -164,7 +295,22 @@ window.DengueGuardApp = (() => {
   function setupGlobalSearch() {
     const input = document.getElementById("global-search-input");
     const dropdown = document.getElementById("global-search-dropdown");
+    const searchBox = document.getElementById("global-search-box");
+    const mobileBtn = document.getElementById("mobile-search-toggle");
     if (!input || !dropdown) return;
+
+    mobileBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("notif-popover")?.classList.add("hidden");
+      document.getElementById("profile-popover")?.classList.add("hidden");
+      const isOpen = searchBox?.classList.toggle("mobile-open");
+      mobileBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      if (isOpen) {
+        input.focus();
+      } else {
+        dropdown.classList.add("hidden");
+      }
+    });
 
     input.addEventListener("focus", () => {
       document.getElementById("notif-popover")?.classList.add("hidden");
@@ -288,11 +434,43 @@ window.DengueGuardApp = (() => {
     document.getElementById("report-photo")?.addEventListener("change", (e) => {
       const file = e.target.files[0];
       const preview = document.getElementById("report-photo-preview");
+      const meta = document.getElementById("report-photo-meta");
+      const fname = document.getElementById("report-photo-filename");
+      const errBox = document.getElementById("report-error-box");
       if (!file || !preview) {
         uploadedPhotoDataUrl = "";
         preview?.classList.add("hidden");
+        meta?.classList.add("hidden");
         return;
       }
+      const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+      if (!allowedTypes.includes(String(file.type || "").toLowerCase())) {
+        uploadedPhotoDataUrl = "";
+        e.target.value = "";
+        preview.classList.add("hidden");
+        meta?.classList.add("hidden");
+        if (errBox) {
+          errBox.textContent = "Unsupported file format. Please upload PNG, JPEG, WebP, or GIF (SVG is disallowed).";
+          errBox.classList.remove("hidden");
+        }
+        return;
+      }
+      if (file.size > 1.5 * 1024 * 1024) {
+        uploadedPhotoDataUrl = "";
+        e.target.value = "";
+        preview.classList.add("hidden");
+        meta?.classList.add("hidden");
+        if (errBox) {
+          errBox.textContent = "Selected image exceeds 1.5 MB. Please choose a smaller photo.";
+          errBox.classList.remove("hidden");
+        }
+        return;
+      }
+      errBox?.classList.add("hidden");
+      if (fname) {
+        fname.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      }
+      meta?.classList.remove("hidden");
       const reader = new FileReader();
       reader.onload = () => {
         uploadedPhotoDataUrl = reader.result;
@@ -302,9 +480,35 @@ window.DengueGuardApp = (() => {
       reader.readAsDataURL(file);
     });
 
-    document.getElementById("citizen-report-form")?.addEventListener("submit", async (e) => {
-      await window.DengueGuardDashboard.handleReportSubmit(e, uploadedPhotoDataUrl);
+    document.getElementById("report-photo-clear")?.addEventListener("click", () => {
       uploadedPhotoDataUrl = "";
+      const inputEl = document.getElementById("report-photo");
+      if (inputEl) inputEl.value = "";
+      document.getElementById("report-photo-preview")?.classList.add("hidden");
+      document.getElementById("report-photo-meta")?.classList.add("hidden");
+    });
+
+    document.getElementById("report-address")?.addEventListener("input", (e) => {
+      const counter = document.getElementById("report-address-count");
+      if (counter) counter.textContent = `${e.target.value.length} / 180`;
+    });
+
+    document.getElementById("report-desc")?.addEventListener("input", (e) => {
+      const counter = document.getElementById("report-desc-count");
+      if (counter) counter.textContent = `${e.target.value.length} / 600`;
+    });
+
+    document.getElementById("reports-search-input")?.addEventListener("input", () => {
+      window.DengueGuardDashboard.filterReports();
+    });
+
+    document.getElementById("reports-status-filter")?.addEventListener("change", () => {
+      window.DengueGuardDashboard.filterReports();
+    });
+
+    document.getElementById("citizen-report-form")?.addEventListener("submit", async (e) => {
+      const ok = await window.DengueGuardDashboard.handleReportSubmit(e, uploadedPhotoDataUrl);
+      if (ok) uploadedPhotoDataUrl = "";
     });
 
     document.getElementById("notif-btn")?.addEventListener("click", (e) => {
@@ -335,6 +539,7 @@ window.DengueGuardApp = (() => {
   function init() {
     restoreSidebarCollapse();
     bindEvents();
+    syncSystemHealth();
     window.DengueGuardDashboard.renderAlertsPage();
     navigateTo(getInitialPageFromQuery());
   }
@@ -342,6 +547,8 @@ window.DengueGuardApp = (() => {
   return {
     init,
     getInitialPageFromQuery,
+    loadLandingSnapshot,
+    syncSystemHealth,
     showToast,
     navigateTo,
     openMapForDistrict,

@@ -1,10 +1,14 @@
 """Flask application and REST API for DengueGuard BD."""
 
+import base64
+import binascii
 import json
 import os
+import re
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional, Tuple
 from xml.sax.saxutils import escape as xml_escape
 
 import pandas as pd
@@ -18,11 +22,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from backend.auth import (
     check_login_rate_limit,
+    check_report_rate_limit,
     clear_login_failures,
     get_token_max_age,
     is_https_enforced,
     issue_admin_token,
     record_login_failure,
+    record_report_submission,
     require_admin,
     validate_security_config,
     verify_admin_credentials,
@@ -124,12 +130,27 @@ def _enforce_https():
     return None
 
 
+_CSP_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
+    "connect-src 'self' https://*.tile.openstreetmap.org; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "frame-ancestors 'none'; "
+    "form-action 'self'"
+)
+
+
 @app.after_request
 def _add_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    response.headers.setdefault("Content-Security-Policy", _CSP_POLICY)
     if request.is_secure or is_https_enforced():
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
@@ -306,9 +327,83 @@ def api_get_reports():
     )
 
 
+_ALLOWED_PHOTO_DATA_RE = re.compile(
+    r"^data:image/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$",
+    re.IGNORECASE,
+)
+
+
+def _validate_photo_data_url(photo_data: str) -> Optional[str]:
+    """Strictly validate raster base64 data URLs and reject SVG or injected attributes."""
+    if not photo_data:
+        return None
+    if len(photo_data) > 1_500_000:
+        return "Uploaded photo exceeds 1.5 MB limit."
+    match = _ALLOWED_PHOTO_DATA_RE.fullmatch(photo_data)
+    if not match:
+        return "Uploaded photo must be a valid base64 PNG, JPEG, WebP, or GIF data URL (SVG is disallowed)."
+    try:
+        decoded = base64.b64decode(match.group(2), validate=True)
+    except (binascii.Error, ValueError):
+        return "Uploaded photo contains malformed base64 data."
+    if not decoded:
+        return "Uploaded photo payload cannot be empty."
+    return None
+
+
+def _check_persistent_report_abuse(
+    division_name: str, address: str, description: str
+) -> Optional[Tuple[str, int]]:
+    """Enforce DB-backed duplicate & global burst limits across serverless invocations."""
+    recent = list_citizen_reports(division=division_name)
+    now_utc = datetime.now(timezone.utc)
+    dup_cutoff = now_utc - timedelta(minutes=10)
+    norm_addr = address.strip().lower()
+    norm_desc = description.strip().lower()
+
+    for r in recent[:20]:
+        created_raw = str(r.get("created_at") or "")
+        try:
+            created_dt = datetime.fromisoformat(created_raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if created_dt >= dup_cutoff:
+            if (
+                str(r.get("address") or "").strip().lower() == norm_addr
+                and str(r.get("description") or "").strip().lower() == norm_desc
+            ):
+                return (
+                    "Duplicate report submitted recently for this location. Please wait before resubmitting.",
+                    600,
+                )
+
+    all_recent = list_citizen_reports()
+    burst_cutoff = now_utc - timedelta(minutes=5)
+    recent_global_count = 0
+    for r in all_recent[:35]:
+        try:
+            created_dt = datetime.fromisoformat(str(r.get("created_at") or "").replace("Z", "+00:00"))
+            if created_dt >= burst_cutoff:
+                recent_global_count += 1
+        except ValueError:
+            continue
+    if recent_global_count >= 25:
+        return ("High community submission volume detected. Please try again in a few minutes.", 300)
+    return None
+
+
 @app.route("/api/reports", methods=["POST"])
 def api_create_report():
     _ensure_processed_data()
+    client_key = request.remote_addr or "unknown"
+    allowed, retry_after = check_report_rate_limit(client_key)
+    if not allowed:
+        resp = jsonify(
+            {"error": f"Too many citizen reports submitted. Please try again in {retry_after}s."}
+        )
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp, 429
+
     payload: Dict[str, Any] = request.get_json(silent=True) or {}
 
     reporter_name = str(payload.get("reporter_name") or "Anonymous Citizen").strip()[:80]
@@ -348,11 +443,16 @@ def api_create_report():
     if len(description) < 5 or len(description) > 1000:
         return jsonify({"error": "Description must be between 5 and 1000 characters."}), 400
 
-    if photo_data:
-        if not photo_data.startswith("data:image/"):
-            return jsonify({"error": "Uploaded photo must be a valid image data URL."}), 400
-        if len(photo_data) > 1_500_000:
-            return jsonify({"error": "Uploaded photo exceeds 1.5 MB limit."}), 400
+    photo_err = _validate_photo_data_url(photo_data)
+    if photo_err:
+        return jsonify({"error": photo_err}), 400
+
+    abuse_hit = _check_persistent_report_abuse(div_obj["name"], address, description)
+    if abuse_hit:
+        msg, wait_s = abuse_hit
+        resp = jsonify({"error": msg})
+        resp.headers["Retry-After"] = str(wait_s)
+        return resp, 429
 
     lat = payload.get("latitude", div_obj["lat"])
     lon = payload.get("longitude", div_obj["lon"])
@@ -362,6 +462,7 @@ def api_create_report():
     except (TypeError, ValueError):
         lat_f, lon_f = div_obj["lat"], div_obj["lon"]
 
+    record_report_submission(client_key)
     created = insert_citizen_report(
         reporter_name=reporter_name,
         division=div_obj["name"],
@@ -372,10 +473,11 @@ def api_create_report():
         latitude=lat_f,
         longitude=lon_f,
     )
-    return jsonify({"message": "Citizen report saved to SQLite.", "report": created}), 201
+    return jsonify({"message": "Citizen report saved to surveillance DB.", "report": created}), 201
 
 
 @app.route("/api/reports/<int:report_id>/status", methods=["PATCH"])
+@require_admin
 def api_update_report_status(report_id: int):
     _ensure_processed_data()
     payload: Dict[str, Any] = request.get_json(silent=True) or {}
@@ -590,7 +692,7 @@ def api_alerts():
 
 
 _STATIC_MIME_OVERRIDES = {
-    ".css": "text/css; charset=utf-8",
+    ".css": "text/css",
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
@@ -599,8 +701,8 @@ _STATIC_MIME_OVERRIDES = {
     ".webp": "image/webp",
     ".ico": "image/x-icon",
     ".json": "application/json",
-    ".txt": "text/plain; charset=utf-8",
-    ".xml": "application/xml; charset=utf-8",
+    ".txt": "text/plain",
+    ".xml": "application/xml",
 }
 _STATIC_ASSET_EXTENSIONS = set(_STATIC_MIME_OVERRIDES.keys()) | {".gif", ".woff", ".woff2", ".ttf", ".map"}
 
@@ -628,7 +730,7 @@ def robots_txt():
         "\n"
         f"Sitemap: {origin}/sitemap.xml\n"
     )
-    resp = Response(body, status=200, mimetype="text/plain; charset=utf-8")
+    resp = Response(body, status=200, mimetype="text/plain")
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
 
@@ -646,7 +748,7 @@ def sitemap_xml():
         "  </url>\n"
         "</urlset>\n"
     )
-    resp = Response(xml_body, status=200, mimetype="application/xml; charset=utf-8")
+    resp = Response(xml_body, status=200, mimetype="application/xml")
     resp.headers["Cache-Control"] = "public, max-age=3600"
     return resp
 

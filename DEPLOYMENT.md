@@ -8,7 +8,7 @@ This guide covers deploying **DengueGuard BD** to **Vercel (Python/Flask Runtime
 
 - **Entrypoint:** `pyproject.toml` configures `[tool.vercel] entrypoint = "backend.app:app"` using Vercel's native zero-config Flask runtime (preserving original `PATH_INFO` for `/`, `/healthz`, and `/api/*`).
 - **Runtime:** Python `3.12` (`.python-version`) matching local `scikit-learn` / `joblib` serialization.
-- **Static Assets:** Edge CDN rewrites in `vercel.json` serve `/css/*`, `/js/*`, and `/assets/*` directly from `frontend/`.
+- **Static Assets:** Served natively by Flask in `backend/app.py` (`serve_frontend`), routing `/css/*`, `/js/*`, and `/assets/*` directly from `frontend/` with MIME types and HTTP 404 handling for missing files.
 - **ML & Data Bundle Size:**
   - Included project code, UI, geoBoundaries GeoJSON, processed CSVs/JSONs, and `models/ew_research_v1_{2,3,4}w.joblib`: **~5 MB**.
   - Python packages (`scipy`, `pandas`, `scikit-learn`, `numpy`, `joblib`, `Flask`, `psycopg[binary]`): **~300 MB uncompressed**.

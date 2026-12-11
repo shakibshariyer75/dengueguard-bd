@@ -42,10 +42,14 @@ _PLACEHOLDER_MARKERS = (
     "example",
 )
 
-# In-memory sliding-window login brute-force tracker (per client IP)
+# In-memory sliding-window brute-force & abuse trackers (per client IP)
 _FAILED_LOGINS: Dict[str, Deque[float]] = defaultdict(deque)
 LOGIN_MAX_FAILURES = 8
 LOGIN_WINDOW_SECONDS = 900
+
+_REPORT_SUBMISSIONS: Dict[str, Deque[float]] = defaultdict(deque)
+REPORT_MAX_SUBMISSIONS = 5
+REPORT_WINDOW_SECONDS = 600
 
 
 def _looks_like_placeholder(value: str) -> bool:
@@ -186,6 +190,31 @@ def clear_login_failures(client_key: str) -> None:
 def reset_login_rate_limits() -> None:
     """Clear login rate-limit state (used in isolated unit tests)."""
     _FAILED_LOGINS.clear()
+
+
+def _prune_window(queue: Deque[float], window_seconds: int, now: float) -> None:
+    while queue and (now - queue[0]) > window_seconds:
+        queue.popleft()
+
+
+def check_report_rate_limit(client_key: str) -> Tuple[bool, int]:
+    """Return (allowed, retry_after_seconds) for citizen report anti-spam throttling."""
+    now = time.monotonic()
+    q = _REPORT_SUBMISSIONS[client_key]
+    _prune_window(q, REPORT_WINDOW_SECONDS, now)
+    if len(q) >= REPORT_MAX_SUBMISSIONS:
+        retry_after = max(1, int(REPORT_WINDOW_SECONDS - (now - q[0])))
+        return False, retry_after
+    return True, 0
+
+
+def record_report_submission(client_key: str) -> None:
+    _REPORT_SUBMISSIONS[client_key].append(time.monotonic())
+
+
+def reset_report_rate_limits() -> None:
+    """Clear citizen report rate-limit state (used in isolated unit tests)."""
+    _REPORT_SUBMISSIONS.clear()
 
 
 def issue_admin_token(username: str) -> str:

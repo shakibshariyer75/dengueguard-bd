@@ -61,13 +61,13 @@ window.DengueGuardCharts = (() => {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: "68%",
+          cutout: "66%",
           plugins: {
             legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, padding: 14 } },
             tooltip: {
               ...TOOLTIP_STYLE,
               callbacks: {
-                label: (ctx) => ` ${ctx.label}: ${ctx.parsed} division(s) (2026 YTD)`,
+                label: (ctx) => ` ${ctx.label}: ${ctx.parsed} of ${divisions.length || 8} division(s) (2026 YTD)`,
               },
             },
           },
@@ -130,11 +130,23 @@ window.DengueGuardCharts = (() => {
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true } },
-            tooltip: TOOLTIP_STYLE,
+            legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString()} cases`,
+              },
+            },
           },
           scales: {
-            y: { beginAtZero: true, grid: { color: "#EEF2F7" }, border: { display: false } },
+            y: {
+              beginAtZero: true,
+              grid: { color: "#EEF2F7" },
+              border: { display: false },
+              ticks: {
+                callback: (v) => (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : v),
+              },
+            },
             x: { grid: { display: false }, ticks: { maxTicksLimit: 13 }, border: { display: false } },
           },
         },
@@ -169,11 +181,23 @@ window.DengueGuardCharts = (() => {
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true } },
-            tooltip: TOOLTIP_STYLE,
+            legend: { position: "bottom", labels: { boxWidth: 10, usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString()} cases`,
+              },
+            },
           },
           scales: {
-            y: { beginAtZero: true, grid: { color: "#EEF2F7" }, border: { display: false } },
+            y: {
+              beginAtZero: true,
+              grid: { color: "#EEF2F7" },
+              border: { display: false },
+              ticks: {
+                callback: (v) => (v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : v),
+              },
+            },
             x: { grid: { display: false }, border: { display: false } },
           },
         },
@@ -228,11 +252,19 @@ window.DengueGuardCharts = (() => {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { position: "bottom", labels: { usePointStyle: true } }, tooltip: TOOLTIP_STYLE },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)}`,
+              },
+            },
+          },
           scales: {
-            y: { position: "left", grid: { color: "#EEF2F7" }, title: { display: true, text: "°C" } },
-            y1: { position: "right", min: 20, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: "%" } },
-            x: { grid: { display: false } },
+            y: { position: "left", grid: { color: "#EEF2F7" }, border: { display: false }, title: { display: true, text: "°C" } },
+            y1: { position: "right", min: 20, max: 100, grid: { drawOnChartArea: false }, border: { display: false }, title: { display: true, text: "%" } },
+            x: { grid: { display: false }, border: { display: false } },
           },
         },
       });
@@ -246,17 +278,26 @@ window.DengueGuardCharts = (() => {
         data: {
           labels,
           datasets: [
-            { label: "Max (°C)", data: tMax, borderColor: "#DC2626", tension: 0.28, pointRadius: 1.5 },
-            { label: "Mean (°C)", data: tMean, borderColor: "#D97706", tension: 0.28, pointRadius: 1.5 },
-            { label: "Min (°C)", data: tMin, borderColor: "#2563EB", tension: 0.28, pointRadius: 1.5 },
+            { label: "Max (°C)", data: tMax, borderColor: "#DC2626", tension: 0.28, pointRadius: 1.5, pointHoverRadius: 4 },
+            { label: "Mean (°C)", data: tMean, borderColor: "#D97706", tension: 0.28, pointRadius: 1.5, pointHoverRadius: 4 },
+            { label: "Min (°C)", data: tMin, borderColor: "#2563EB", tension: 0.28, pointRadius: 1.5, pointHoverRadius: 4 },
           ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
-          plugins: { legend: { position: "bottom", labels: { usePointStyle: true } }, tooltip: TOOLTIP_STYLE },
-          scales: { y: { grid: { color: "#EEF2F7" }, title: { display: true, text: "°C" } }, x: { grid: { display: false } } },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.y).toFixed(1)} °C` },
+            },
+          },
+          scales: {
+            y: { grid: { color: "#EEF2F7" }, border: { display: false }, title: { display: true, text: "°C" } },
+            x: { grid: { display: false }, border: { display: false } },
+          },
         },
       });
     }
@@ -280,8 +321,17 @@ window.DengueGuardCharts = (() => {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom", labels: { usePointStyle: true } }, tooltip: TOOLTIP_STYLE },
-          scales: { y: { beginAtZero: true, grid: { color: "#EEF2F7" } }, x: { grid: { display: false } } },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: { label: (ctx) => ` Rainfall: ${Number(ctx.parsed.y).toFixed(1)} mm` },
+            },
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#EEF2F7" }, border: { display: false }, title: { display: true, text: "mm" } },
+            x: { grid: { display: false }, border: { display: false } },
+          },
         },
       });
     }
@@ -302,14 +352,24 @@ window.DengueGuardCharts = (() => {
               fill: true,
               tension: 0.3,
               pointRadius: 2,
+              pointHoverRadius: 4,
             },
           ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom", labels: { usePointStyle: true } }, tooltip: TOOLTIP_STYLE },
-          scales: { y: { min: 20, max: 100, grid: { color: "#EEF2F7" } }, x: { grid: { display: false } } },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, padding: 12 } },
+            tooltip: {
+              ...TOOLTIP_STYLE,
+              callbacks: { label: (ctx) => ` Relative Humidity: ${Number(ctx.parsed.y).toFixed(1)}%` },
+            },
+          },
+          scales: {
+            y: { min: 20, max: 100, grid: { color: "#EEF2F7" }, border: { display: false }, title: { display: true, text: "%" } },
+            x: { grid: { display: false }, border: { display: false } },
+          },
         },
       });
     }

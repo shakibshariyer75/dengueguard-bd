@@ -32,11 +32,34 @@ window.DengueGuardDashboard = (() => {
   let cachedEwReport = null;
   let cachedCalibrationReport = null;
   let adminToken = null;
+  let cachedReports = [];
+  let cachedReportStatuses = [];
   let activeAlertFilter = "All";
   let cachedAdvisories = [];
+  let lastAlertsFetchFailed = false;
+
+  function skeletonLinesHtml(lines = 3) {
+    const widths = ["w-md", "", "w-sm"];
+    const bars = Array.from({ length: lines }, (_, idx) => {
+      const cls = widths[idx % widths.length];
+      return `<div class="skeleton-line ${cls}"></div>`;
+    }).join("");
+    return `<div class="skeleton-stack" aria-hidden="true">${bars}</div>`;
+  }
+
+  function focusReportForm() {
+    const addr = document.getElementById("report-address") || document.getElementById("report-district");
+    const form = document.getElementById("citizen-report-form");
+    form?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    addr?.focus();
+  }
 
   function badgeClass(level) {
     return "risk-" + String(level || "low").toLowerCase().replace(/\s+/g, "-");
+  }
+
+  function isSafeRasterDataUrl(val) {
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(String(val || "").trim());
   }
 
   function escapeHtml(val) {
@@ -82,6 +105,19 @@ window.DengueGuardDashboard = (() => {
   // ---------------- Overview Dashboard ----------------
   async function renderOverview() {
     populateSelectors();
+    const kpiIds = ["kpi-total-cases", "kpi-high-risk", "kpi-weather-risk", "kpi-community-reports"];
+    kpiIds.forEach((id) => document.getElementById(id)?.classList.add("skeleton"));
+
+    const weatherStrip = document.getElementById("overview-weather-strip");
+    const recentReportsEl = document.getElementById("overview-recent-reports");
+    const tbody = document.getElementById("district-ranking-body");
+    const actEl = document.getElementById("recent-activity-list");
+
+    if (weatherStrip) weatherStrip.innerHTML = skeletonLinesHtml(2);
+    if (recentReportsEl) recentReportsEl.innerHTML = `<div class="activity-item">${skeletonLinesHtml(2)}</div>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="5">${skeletonLinesHtml(3)}</td></tr>`;
+    if (actEl) actEl.innerHTML = `<div class="activity-item">${skeletonLinesHtml(3)}</div>`;
+
     try {
       const [dashRes, reportsRes, weatherRes] = await Promise.all([
         fetch("/api/dashboard"),
@@ -89,6 +125,7 @@ window.DengueGuardDashboard = (() => {
         fetch("/api/weather?division=dhaka&days=14"),
       ]);
 
+      kpiIds.forEach((id) => document.getElementById(id)?.classList.remove("skeleton"));
       if (!dashRes.ok) throw new Error("Failed to load dashboard data from Flask API.");
       const data = await dashRes.json();
       const s = data.summary || {};
@@ -105,61 +142,133 @@ window.DengueGuardDashboard = (() => {
         `Verified DGHS Surveillance Coverage: ${s.surveillance_coverage || "Unavailable"}`;
 
       // Weather snapshot strip in Overview
-      const weatherStrip = document.getElementById("overview-weather-strip");
       if (weatherStrip) {
         if (weatherRes.ok) {
           const w = await weatherRes.json();
           if (w.available && w.summary) {
             weatherStrip.innerHTML = `
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div class="overview-weather-head">
                 <div>
                   <strong>Dhaka Weather (${escapeHtml(w.summary.latest_date)})</strong>
                   <div class="card-sub">${escapeHtml(w.source)}</div>
                 </div>
-                <div class="tabular-nums" style="display:flex;gap:12px;font-size:0.84rem;">
-                  <span><strong>${w.summary.latest_temp_c.toFixed(1)}°C</strong></span>
-                  <span><strong>${w.summary.latest_humidity_pct.toFixed(0)}%</strong> RH</span>
-                  <span><strong>${w.summary.total_14d_rain_mm.toFixed(1)} mm</strong> (14d)</span>
+                <div class="overview-weather-metrics tabular-nums">
+                  <span class="overview-metric-pill"><strong>${w.summary.latest_temp_c.toFixed(1)}°C</strong> Temp</span>
+                  <span class="overview-metric-pill"><strong>${w.summary.latest_humidity_pct.toFixed(0)}%</strong> RH</span>
+                  <span class="overview-metric-pill"><strong>${w.summary.total_14d_rain_mm.toFixed(1)} mm</strong> 14d Rain</span>
                 </div>
               </div>
             `;
           } else {
-            weatherStrip.innerHTML = `<span class="card-sub">NASA POWER weather unavailable: ${escapeHtml(w.error || "No data")}</span>`;
+            weatherStrip.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="card-sub">NASA POWER weather unavailable: ${escapeHtml(w.error || "No data")}</span>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderOverview()">Retry</button>
+              </div>
+            `;
           }
         } else {
-          weatherStrip.innerHTML = `<span class="card-sub">NASA POWER weather temporarily unavailable.</span>`;
+          weatherStrip.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="card-sub">NASA POWER weather temporarily unavailable.</span>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderOverview()">Retry</button>
+            </div>
+          `;
         }
       }
 
       // Recent community reports preview in Overview
-      const recentReportsEl = document.getElementById("overview-recent-reports");
-      if (recentReportsEl && reportsRes.ok) {
-        const repData = await reportsRes.json();
-        const reps = repData.reports || [];
-        if (reps.length === 0) {
-          recentReportsEl.innerHTML = `
-            <div class="activity-item">
-              <span class="icon-box icon-teal" style="width:30px;height:30px;margin:0;flex-shrink:0;"><i data-lucide="inbox" style="width:15px;height:15px;"></i></span>
-              <div>
+      if (recentReportsEl) {
+        if (reportsRes.ok) {
+          const repData = await reportsRes.json();
+          const reps = repData.reports || [];
+          if (reps.length === 0) {
+            recentReportsEl.innerHTML = `
+              <div class="empty-state-box">
                 <strong>No citizen reports submitted yet</strong>
-                <div class="card-sub">Submissions from the Citizen Reports page appear here from SQLite.</div>
+                <span class="card-sub">Community breeding-site reports saved in the surveillance database appear here.</span>
+                <div class="state-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('reports')">Submit Report</button>
+                </div>
+              </div>
+            `;
+          } else {
+            recentReportsEl.innerHTML = reps
+              .slice(0, 3)
+              .map(
+                (r) => `
+                <div class="activity-item">
+                  <span class="icon-box icon-blue" style="width:30px;height:30px;margin:0;flex-shrink:0;"><i data-lucide="map-pin" style="width:15px;height:15px;"></i></span>
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;justify-content:space-between;gap:6px;">
+                      <strong>${escapeHtml(r.report_code)} · ${escapeHtml(r.division)}</strong>
+                      <span class="demo-chip">${escapeHtml(r.status)}</span>
+                    </div>
+                    <div class="card-sub">${escapeHtml(r.category)} — ${escapeHtml(r.address)}</div>
+                  </div>
+                </div>
+              `
+              )
+              .join("");
+          }
+        } else {
+          recentReportsEl.innerHTML = `
+            <div class="emergency-box">
+              Could not load recent community reports.
+              <div class="state-actions">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderOverview()">Retry</button>
               </div>
             </div>
           `;
+        }
+      }
+
+      // Division-wise Ranking Table
+      if (tbody) {
+        if (divisions.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state-box"><strong>No division surveillance records loaded.</strong></div></td></tr>`;
         } else {
-          recentReportsEl.innerHTML = reps
-            .slice(0, 3)
+          tbody.innerHTML = divisions
             .map(
-              (r) => `
-              <div class="activity-item">
-                <span class="icon-box icon-blue" style="width:30px;height:30px;margin:0;flex-shrink:0;"><i data-lucide="map-pin" style="width:15px;height:15px;"></i></span>
-                <div style="flex:1;min-width:0;">
-                  <div style="display:flex;justify-content:space-between;gap:6px;">
-                    <strong>${escapeHtml(r.report_code)} · ${escapeHtml(r.division)}</strong>
-                    <span class="demo-chip">${escapeHtml(r.status)}</span>
-                  </div>
-                  <div class="card-sub">${escapeHtml(r.category)} — ${escapeHtml(r.address)}</div>
+              (d, idx) => `
+              <tr onclick="window.DengueGuardApp.openMapForDistrict('${d.division_id}')">
+                <td class="tabular-nums"><span class="rank-badge">#${idx + 1}</span></td>
+                <td>
+                  <strong>${escapeHtml(d.division)} Division</strong><br/>
+                  <span class="card-sub tabular-nums">Pop: ${Number(d.population).toLocaleString()}</span>
+                </td>
+                <td class="tabular-nums">
+                  <strong>${Number(d.dengue_cases_cumulative).toLocaleString()}</strong> cases<br/>
+                  <span class="card-sub">${d.dengue_deaths_cumulative} deaths (${d.cfr_pct}% CFR)</span>
+                </td>
+                <td class="tabular-nums"><strong>${d.incidence_per_100k}</strong> <span class="card-sub">/ 100k</span></td>
+                <td><span class="risk-pill ${badgeClass(d.observed_burden_tier)}">${escapeHtml(d.observed_burden_tier)}</span></td>
+              </tr>
+            `
+            )
+            .join("");
+        }
+      }
+
+      // Dataset Provenance & Audit List
+      if (actEl) {
+        if (metadata.length === 0) {
+          actEl.innerHTML = `<div class="empty-state-box"><strong>No dataset provenance entries recorded yet.</strong></div>`;
+        } else {
+          actEl.innerHTML = metadata
+            .map(
+              (m) => `
+              <div class="provenance-audit-item">
+                <div class="provenance-audit-head">
+                  <strong>${escapeHtml(m.dataset_key)}</strong>
+                  <span class="demo-chip tabular-nums">${m.record_count} rows</span>
                 </div>
+                <div class="provenance-audit-meta tabular-nums">
+                  <span>Range: <strong>${escapeHtml(m.date_range)}</strong></span>
+                  <span>Missing: <strong>${m.missing_count}</strong></span>
+                  <span>Dup: <strong>${m.duplicate_count}</strong></span>
+                </div>
+                <div class="card-sub">${escapeHtml(m.notes)}</div>
               </div>
             `
             )
@@ -167,49 +276,30 @@ window.DengueGuardDashboard = (() => {
         }
       }
 
-      // Division-wise Ranking Table
-      const tbody = document.getElementById("district-ranking-body");
-      if (tbody) {
-        tbody.innerHTML = divisions
-          .map(
-            (d, idx) => `
-            <tr onclick="window.DengueGuardApp.openMapForDistrict('${d.division_id}')">
-              <td><strong>#${idx + 1}</strong></td>
-              <td><strong>${escapeHtml(d.division)} Division</strong><br/><span class="card-sub">Pop: ${Number(d.population).toLocaleString()}</span></td>
-              <td><strong>${Number(d.dengue_cases_cumulative).toLocaleString()}</strong> cases · ${d.dengue_deaths_cumulative} deaths</td>
-              <td><strong>${d.incidence_per_100k}</strong> / 100k</td>
-              <td><span class="risk-pill ${badgeClass(d.observed_burden_tier)}">${escapeHtml(d.observed_burden_tier)}</span></td>
-            </tr>
-          `
-          )
-          .join("");
-      }
-
-      // Dataset Provenance & Audit List
-      const actEl = document.getElementById("recent-activity-list");
-      if (actEl) {
-        actEl.innerHTML = metadata
-          .map(
-            (m) => `
-            <div class="activity-item">
-              <span class="icon-box icon-info" style="width:30px;height:30px;margin:0;flex-shrink:0;">
-                <i data-lucide="database" style="width:15px;height:15px;"></i>
-              </span>
-              <div>
-                <div><strong>${escapeHtml(m.dataset_key)}</strong> · ${escapeHtml(m.date_range)}</div>
-                <span class="card-sub">${m.record_count} rows · Missing: ${m.missing_count}, Duplicates: ${m.duplicate_count}</span>
-                <div class="card-sub">${escapeHtml(m.notes)}</div>
-              </div>
-            </div>
-          `
-          )
-          .join("");
-      }
-
       window.DengueGuardCharts.renderDashboardCharts(data);
       if (window.lucide) window.lucide.createIcons();
     } catch (err) {
+      kpiIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("skeleton");
+          el.textContent = "—";
+        }
+      });
       document.getElementById("dashboard-last-updated").textContent = `Data unavailable: ${err.message}`;
+      if (weatherStrip) {
+        weatherStrip.innerHTML = `
+          <div class="emergency-box">
+            <strong>Dashboard Load Error:</strong> ${escapeHtml(err.message)}
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderOverview()">Retry Dashboard</button>
+            </div>
+          </div>
+        `;
+      }
+      if (recentReportsEl) recentReportsEl.innerHTML = "";
+      if (tbody) tbody.innerHTML = "";
+      if (actEl) actEl.innerHTML = "";
     }
   }
 
@@ -226,9 +316,17 @@ window.DengueGuardDashboard = (() => {
     const tempEl = document.getElementById("weather-kpi-temp");
     const humEl = document.getElementById("weather-kpi-humidity");
     const rainEl = document.getElementById("weather-kpi-rain");
+    const tempFoot = document.getElementById("weather-kpi-temp-foot");
+    const humFoot = document.getElementById("weather-kpi-hum-foot");
+    const rainFoot = document.getElementById("weather-kpi-rain-foot");
 
     labelEl.textContent = "Fetching NASA POWER daily weather observations...";
     [tempEl, humEl, rainEl].forEach((el) => el?.classList.add("skeleton"));
+    if (statusBox) {
+      statusBox.className = "weather-status-banner";
+      statusBox.classList.remove("hidden");
+      statusBox.innerHTML = skeletonLinesHtml(2);
+    }
 
     try {
       const url = `/api/weather?division=${encodeURIComponent(selectedWeatherDivisionId)}&days=30${forceRefresh ? "&refresh=1" : ""}`;
@@ -241,31 +339,77 @@ window.DengueGuardDashboard = (() => {
         tempEl.textContent = "Unavailable";
         humEl.textContent = "Unavailable";
         rainEl.textContent = "Unavailable";
+        if (tempFoot) tempFoot.textContent = "No valid T2M reading available";
+        if (humFoot) humFoot.textContent = "No valid RH2M reading available";
+        if (rainFoot) rainFoot.textContent = "No valid precipitation accumulation";
         labelEl.textContent = data.error || "NASA POWER weather data is currently unavailable.";
         if (statusBox) {
           statusBox.className = "emergency-box";
           statusBox.classList.remove("hidden");
-          statusBox.innerHTML = `<strong>Weather Data Unavailable:</strong> ${escapeHtml(data.error || "Upstream API unreachable.")}`;
+          statusBox.innerHTML = `
+            <strong>Weather Data Unavailable:</strong> ${escapeHtml(data.error || "Upstream API unreachable.")}
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderWeatherPage(null, true)">Retry NASA POWER</button>
+            </div>
+          `;
         }
         window.DengueGuardCharts.renderWeatherCharts(null);
         return;
       }
 
-      if (statusBox) statusBox.classList.add("hidden");
       const sum = data.summary;
+      const validDays = Array.isArray(data.daily) ? data.daily.length : 0;
+      const coords = data.division?.lat !== undefined && data.division?.lon !== undefined
+        ? `${Number(data.division.lat).toFixed(2)}°N, ${Number(data.division.lon).toFixed(2)}°E`
+        : "Division centroid";
+
+      if (statusBox) {
+        statusBox.className = "weather-status-banner is-ready";
+        statusBox.classList.remove("hidden");
+        statusBox.innerHTML = `
+          <div class="weather-status-grid">
+            <div><span class="weather-status-label">Station Coordinate</span><strong>${escapeHtml(data.division.name)} (${escapeHtml(coords)})</strong></div>
+            <div><span class="weather-status-label">Observation Window</span><strong>${escapeHtml(data.date_range)}</strong></div>
+            <div><span class="weather-status-label">Valid Processed Days</span><strong>${validDays} days (-999 excluded)</strong></div>
+            <div><span class="weather-status-label">Data Source &amp; Cache</span><strong>${escapeHtml(data.source)} · ${data.from_cache ? "Cached" : "Live Fetch"}</strong></div>
+          </div>
+        `;
+      }
+
       tempEl.textContent = `${sum.latest_temp_c.toFixed(1)} °C`;
       humEl.textContent = `${sum.latest_humidity_pct.toFixed(1)}%`;
       rainEl.textContent = `${sum.total_14d_rain_mm.toFixed(1)} mm`;
+      if (tempFoot) tempFoot.textContent = `Latest valid date: ${sum.latest_date} · 2m air temp`;
+      if (humFoot) humFoot.textContent = `Latest valid date: ${sum.latest_date} · Relative humidity`;
+      if (rainFoot) rainFoot.textContent = `Trailing 14 valid days through ${sum.latest_date}`;
       labelEl.textContent =
-        `${data.division.name} Division · ${data.source} (${data.date_range})${data.from_cache ? " · SQLite Cached" : " · Live Fetch"}`;
+        `${data.division.name} Division · ${data.source} (${data.date_range})${data.from_cache ? " · Cached" : " · Live Fetch"}`;
 
       window.DengueGuardCharts.renderWeatherCharts(data);
       if (forceRefresh) {
         window.DengueGuardApp.showToast(`Refreshed NASA POWER weather for ${data.division.name}`);
       }
     } catch (err) {
-      [tempEl, humEl, rainEl].forEach((el) => el?.classList.remove("skeleton"));
+      [tempEl, humEl, rainEl].forEach((el) => {
+        if (el) {
+          el.classList.remove("skeleton");
+          el.textContent = "Unavailable";
+        }
+      });
+      if (tempFoot) tempFoot.textContent = "NASA POWER request failed";
+      if (humFoot) humFoot.textContent = "NASA POWER request failed";
+      if (rainFoot) rainFoot.textContent = "NASA POWER request failed";
       labelEl.textContent = `Weather request failed: ${err.message}`;
+      if (statusBox) {
+        statusBox.className = "emergency-box";
+        statusBox.classList.remove("hidden");
+        statusBox.innerHTML = `
+          <strong>Weather Request Failed:</strong> ${escapeHtml(err.message)}
+          <div class="state-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderWeatherPage(null, true)">Retry NASA POWER</button>
+          </div>
+        `;
+      }
     }
   }
 
@@ -285,42 +429,55 @@ window.DengueGuardDashboard = (() => {
 
     const divId = divSel?.value || "dhaka";
     const horizon = Number(horSel?.value || 2);
-    box.innerHTML = `<div class="factor-row">Checking 6 safety gates for ${escapeHtml(divId)} (${horizon}w)...</div>`;
+    box.innerHTML = `<div class="factor-row">${skeletonLinesHtml(2)}</div>`;
 
     try {
       const res = await fetch(
         `/api/forecast?division=${encodeURIComponent(divId)}&horizon=${encodeURIComponent(horizon)}`
       );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const gates = data.gates || {};
-      const gateLabels = {
-        model_supported: "1. Horizon Artifact",
-        calibration_acceptable: "2. Calibration OK",
-        current_data_available: "3. Current Weekly CSV (>=4 wks)",
-        observation_recent: "4. Observation Fresh (<=21d)",
-        weather_features_available: "5. NASA POWER Weather Aligned",
-        schema_valid: "6. Feature Schema Valid",
-      };
+      const gateDefinitions = [
+        ["model_supported", "Horizon Artifact"],
+        ["calibration_acceptable", "Calibration OK"],
+        ["current_data_available", "Current Weekly CSV (>=4 wks)"],
+        ["observation_recent", "Observation Fresh (<=21d)"],
+        ["weather_features_available", "NASA POWER Aligned"],
+        ["schema_valid", "Feature Schema Valid"],
+      ];
+      const passedCount = gateDefinitions.filter(([k]) => Boolean(gates[k])).length;
 
-      const gatePills = Object.entries(gateLabels)
-        .map(([k, label]) => {
+      const gateStepsHtml = gateDefinitions
+        .map(([k, label], idx) => {
           const ok = Boolean(gates[k]);
-          return `<span class="demo-chip ${ok ? "chip-teal" : "chip-critical"}" style="margin:2px;">${ok ? "PASS" : "BLOCKED"}: ${escapeHtml(label)}</span>`;
+          return `
+            <li class="safety-gate-step ${ok ? "is-pass" : "is-blocked"}">
+              <div class="gate-step-head">
+                <span class="gate-step-num">${idx + 1}</span>
+                <span class="gate-step-label">${escapeHtml(label)}</span>
+              </div>
+              <span class="gate-step-state ${ok ? "is-pass" : "is-blocked"}">${ok ? "PASS" : "BLOCKED"}</span>
+            </li>
+          `;
         })
-        .join(" ");
+        .join("");
 
       if (!data.forecast_available) {
         const reasonsHtml = (data.reasons || [])
           .map((r) => `<li>${escapeHtml(r)}</li>`)
           .join("");
         box.innerHTML = `
-          <div class="factor-row" style="border-left:3px solid var(--critical);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-              <strong>Live Forecast Disabled — ${escapeHtml(data.division?.name || divId)} (${horizon}-Week Horizon)</strong>
+          <div class="forecast-status-banner is-blocked">
+            <div class="forecast-status-head">
+              <div>
+                <div class="forecast-status-kicker">Operational Status · ${passedCount}/6 Safety Gates Passed</div>
+                <div class="forecast-status-title">Live Forecast Disabled — ${escapeHtml(data.division?.name || divId)} (${horizon}-Week Horizon)</div>
+              </div>
               <span class="demo-chip chip-critical">Safety-Gated Unavailable State</span>
             </div>
-            <div style="margin-bottom:8px;">${gatePills}</div>
-            <ul style="margin:0 0 0 18px;font-size:0.82rem;color:var(--muted);">${reasonsHtml}</ul>
+            <ol class="safety-gates-stepper">${gateStepsHtml}</ol>
+            <ul class="forecast-reasons-list">${reasonsHtml}</ul>
           </div>
         `;
       } else {
@@ -328,13 +485,16 @@ window.DengueGuardDashboard = (() => {
         const tier = data.predicted_risk_tier || "Low";
         const tierChip = tier === "High" ? "chip-critical" : tier === "Moderate" ? "chip-high" : "chip-teal";
         box.innerHTML = `
-          <div class="factor-row" style="border-left:3px solid var(--teal);">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-              <strong>${escapeHtml(data.division?.name || divId)} ${horizon}-Week Forward Outbreak Probability: ${pct}%</strong>
+          <div class="forecast-status-banner is-ready">
+            <div class="forecast-status-head">
+              <div>
+                <div class="forecast-status-kicker">Operational Status · 6/6 Safety Gates Passed</div>
+                <div class="forecast-status-title">${escapeHtml(data.division?.name || divId)} ${horizon}-Week Forward Outbreak Probability: ${pct}%</div>
+              </div>
               <span class="demo-chip ${tierChip}">${escapeHtml(tier)} Risk · ${escapeHtml(data.prediction_kind || "Calibrated Forward Forecast")}</span>
             </div>
-            <div style="margin-bottom:8px;">${gatePills}</div>
-            <div class="card-sub">
+            <ol class="safety-gates-stepper">${gateStepsHtml}</ol>
+            <div class="forecast-status-meta">
               Last Validated Week: <strong>${escapeHtml(data.last_observation_week)}</strong> (${escapeHtml(data.last_observation_date)}) ·
               Weekly Threshold: &gt;=${escapeHtml(data.threshold_cases)} cases ·
               Method: ${escapeHtml(data.calibration_metadata?.method || "")} (2024 Holdout Brier: ${escapeHtml(data.calibration_metadata?.holdout_brier_score)})
@@ -343,13 +503,23 @@ window.DengueGuardDashboard = (() => {
         `;
       }
     } catch (err) {
-      box.innerHTML = `<div class="emergency-box">Failed to check live forecast safety gates: ${escapeHtml(err.message)}</div>`;
+      box.innerHTML = `
+        <div class="emergency-box">
+          <strong>Safety-Gate Check Failed:</strong> ${escapeHtml(err.message)}
+          <div class="state-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.checkLiveForecast()">Retry Forecast Check</button>
+          </div>
+        </div>
+      `;
     }
   }
 
   async function renderCalibrationSection() {
     const listEl = document.getElementById("calibration-artifacts-list");
     const subEl = document.getElementById("calibration-summary-sub");
+    if (listEl && !cachedCalibrationReport) {
+      listEl.innerHTML = `<div class="factor-row">${skeletonLinesHtml(3)}</div>`;
+    }
     try {
       if (!cachedCalibrationReport) {
         const res = await fetch("/api/calibration");
@@ -383,18 +553,19 @@ window.DengueGuardDashboard = (() => {
           const iso = h24.calibrated_isotonic_rf || {};
           const limNote = (meta.limitations && meta.limitations[0]) || "";
           return `
-            <div class="factor-row" style="border-left:3px solid ${activeHKey === hKey ? "var(--blue)" : "var(--teal)"};">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                <strong>${escapeHtml(h.horizon_weeks)}-Week Model · <code>${escapeHtml(h.artifact_file)}</code></strong>
+            <div class="ai-artifact-card ${activeHKey === hKey ? "is-active" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${escapeHtml(h.horizon_weeks)}-Week Model</strong>
                 <span class="demo-chip ${meta.calibration_acceptable ? "chip-teal" : "chip-critical"}">
                   ${meta.calibration_acceptable ? "Calibration Acceptable" : "Calibration Rejected"}
                 </span>
               </div>
-              <div class="card-sub" style="margin-bottom:4px;">
-                Version: <code>${escapeHtml(h.model_version)}</code> · Features: ${escapeHtml(h.feature_count)} · Threshold: &gt;=${escapeHtml(h.threshold)} · Train: ${escapeHtml(h.training_period)}
+              <div class="card-sub"><code>${escapeHtml(h.artifact_file)}</code></div>
+              <div class="card-sub">
+                Version: <code>${escapeHtml(h.model_version)}</code> · ${escapeHtml(h.feature_count)} features · &gt;=${escapeHtml(h.threshold)} cases · Train: ${escapeHtml(h.training_period)}
               </div>
-              <div style="font-size:0.81rem;margin-bottom:4px;">
-                <strong>2024 Holdout Brier / ECE:</strong>
+              <div style="font-size:0.8rem;line-height:1.45;">
+                <strong>2024 Holdout Brier / ECE:</strong><br/>
                 Raw RF <code>${raw.brier_score} / ${raw.ece}</code> ·
                 Sigmoid <code>${sig.brier_score} / ${sig.ece}</code> ·
                 Isotonic <code>${iso.brier_score} / ${iso.ece}</code>
@@ -407,7 +578,14 @@ window.DengueGuardDashboard = (() => {
       }
     } catch (err) {
       if (listEl) {
-        listEl.innerHTML = `<div class="emergency-box">Failed to load calibration artifacts: ${escapeHtml(err.message)}</div>`;
+        listEl.innerHTML = `
+          <div class="emergency-box">
+            <strong>Failed to load calibration artifacts:</strong> ${escapeHtml(err.message)}
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderMlPage()">Retry Calibration</button>
+            </div>
+          </div>
+        `;
       }
     }
   }
@@ -437,6 +615,7 @@ window.DengueGuardDashboard = (() => {
       document.getElementById("admin-password").value = "";
       statusEl.textContent = `Authenticated as ${username} (token expires in ${Math.round((data.expires_in_seconds || 7200) / 60)} min)`;
       window.DengueGuardApp.showToast("Admin session authenticated");
+      filterReports();
     } catch (err) {
       adminToken = null;
       statusEl.textContent = `Login error: ${err.message}`;
@@ -491,6 +670,14 @@ window.DengueGuardDashboard = (() => {
     populateSelectors();
     checkLiveForecast();
     renderCalibrationSection();
+    const geoStatusPre = document.getElementById("ml-geo-limitations");
+    const tbodyPre = document.getElementById("ml-metrics-body");
+    if (!cachedMlReport && geoStatusPre) {
+      geoStatusPre.innerHTML = `<div class="factor-row">${skeletonLinesHtml(2)}</div>`;
+    }
+    if (!cachedMlReport && tbodyPre) {
+      tbodyPre.innerHTML = `<tr><td colspan="7">${skeletonLinesHtml(3)}</td></tr>`;
+    }
     try {
       if (!cachedMlReport) {
         const res = await fetch("/api/ml-status");
@@ -707,64 +894,153 @@ window.DengueGuardDashboard = (() => {
     } catch (err) {
       const geoStatusEl = document.getElementById("ml-geo-limitations");
       if (geoStatusEl) {
-        geoStatusEl.innerHTML = `<div class="emergency-box">Failed to load ML status: ${escapeHtml(err.message)}</div>`;
+        geoStatusEl.innerHTML = `
+          <div class="emergency-box">
+            <strong>Failed to load ML status:</strong> ${escapeHtml(err.message)}
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderMlPage()">Retry ML Audit</button>
+            </div>
+          </div>
+        `;
       }
     }
   }
 
-  // ---------------- Citizen Reporting (SQLite) ----------------
+  // ---------------- Citizen Reporting (Persisted Surveillance DB) ----------------
+  function filterReports() {
+    const container = document.getElementById("citizen-reports-list");
+    const badgeEl = document.getElementById("reports-count-badge");
+    if (!container) return;
+
+    const searchQ = (document.getElementById("reports-search-input")?.value || "").trim().toLowerCase();
+    const statusFilter = document.getElementById("reports-status-filter")?.value || "All";
+
+    if (cachedReports.length === 0) {
+      if (badgeEl) badgeEl.textContent = "0 Reports";
+      container.innerHTML = `
+        <div class="empty-state-box">
+          <strong>No community breeding-site reports submitted yet</strong>
+          <span class="card-sub">Submit a hazard report using the reporting form to persist it in the surveillance database.</span>
+          <div class="state-actions">
+            <button type="button" class="btn btn-blue btn-sm" onclick="window.DengueGuardDashboard.focusReportForm()">Open Reporting Form</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const filtered = cachedReports.filter((r) => {
+      const matchStatus = statusFilter === "All" || r.status === statusFilter;
+      const haystack = `${r.report_code} ${r.division} ${r.category} ${r.address} ${r.description}`.toLowerCase();
+      const matchSearch = !searchQ || haystack.includes(searchQ);
+      return matchStatus && matchSearch;
+    });
+
+    if (badgeEl) {
+      badgeEl.textContent =
+        filtered.length === cachedReports.length
+          ? `${cachedReports.length} Reports`
+          : `${filtered.length} of ${cachedReports.length} Reports`;
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state-box">
+          <strong>No submitted reports match your filters</strong>
+          <span class="card-sub">Try clearing the search term or resetting status filters.</span>
+          <div class="state-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.resetReportFilters()">Reset Report Filters</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered
+      .map(
+        (r) => `
+        <article class="report-card">
+          <div class="report-card-head">
+            <div class="report-card-title">
+              <strong>${escapeHtml(r.report_code)} · ${escapeHtml(r.division)}</strong>
+              <span class="demo-chip">${escapeHtml(r.category)}</span>
+            </div>
+            <span class="demo-chip chip-info">${escapeHtml(r.status)}</span>
+          </div>
+          <div class="report-card-address"><strong>Location:</strong> ${escapeHtml(r.address)}</div>
+          <p class="report-card-desc">${escapeHtml(r.description)}</p>
+          ${r.photo_data && isSafeRasterDataUrl(r.photo_data) ? `<img src="${escapeHtml(r.photo_data)}" alt="Breeding site evidence" class="photo-preview" />` : ""}
+          <div class="report-card-foot">
+            <span class="card-sub">
+              By ${escapeHtml(r.reporter_name)} · ${escapeHtml(r.created_at)}
+            </span>
+            ${
+              adminToken
+                ? `<select class="btn btn-ghost btn-sm" aria-label="Update report status" onchange="window.DengueGuardDashboard.updateReportStatus(${Number(r.id)}, this.value)">
+                    ${cachedReportStatuses
+                      .map(
+                        (st) =>
+                          `<option value="${escapeHtml(st)}" ${st === r.status ? "selected" : ""}>${escapeHtml(st)}</option>`
+                      )
+                      .join("")}
+                  </select>`
+                : `<span class="card-sub">Moderation: Admin sign-in required</span>`
+            }
+          </div>
+        </article>
+      `
+      )
+      .join("");
+  }
+
+  function resetReportFilters() {
+    const searchEl = document.getElementById("reports-search-input");
+    const statusEl = document.getElementById("reports-status-filter");
+    if (searchEl) searchEl.value = "";
+    if (statusEl) statusEl.value = "All";
+    filterReports();
+  }
+
   async function renderReportsPage() {
     populateSelectors();
     const container = document.getElementById("citizen-reports-list");
+    const badgeEl = document.getElementById("reports-count-badge");
+    const statusSel = document.getElementById("reports-status-filter");
     if (!container) return;
+    container.innerHTML = `<div class="factor-row">${skeletonLinesHtml(3)}</div>`;
 
     try {
       const res = await fetch("/api/reports");
-      if (!res.ok) throw new Error("Could not load citizen reports from SQLite.");
+      if (!res.ok) throw new Error("Could not load citizen reports from surveillance database.");
       const data = await res.json();
-      const reports = data.reports || [];
-      const statuses = data.valid_statuses || [];
+      cachedReports = data.reports || [];
+      cachedReportStatuses = data.valid_statuses || [];
 
-      if (reports.length === 0) {
-        container.innerHTML = `
-          <div class="factor-row">
-            <strong>No community breeding-site reports submitted yet.</strong><br/>
-            <span class="card-sub">Submit a hazard report on the left to persist it to <code>data/dengueguard.db</code>.</span>
-          </div>
-        `;
-        return;
+      if (statusSel) {
+        const prev = statusSel.value || "All";
+        statusSel.innerHTML = [
+          `<option value="All">All Statuses</option>`,
+          ...cachedReportStatuses.map(
+            (st) => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`
+          ),
+        ].join("");
+        if (prev === "All" || cachedReportStatuses.includes(prev)) {
+          statusSel.value = prev;
+        }
       }
 
-      container.innerHTML = reports
-        .map(
-          (r) => `
-          <div class="report-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-              <strong>${escapeHtml(r.report_code)} · ${escapeHtml(r.division)} — ${escapeHtml(r.category)}</strong>
-              <span class="demo-chip chip-info">${escapeHtml(r.status)}</span>
-            </div>
-            <div style="font-size:0.84rem;margin-bottom:4px;"><strong>Location:</strong> ${escapeHtml(r.address)}</div>
-            <p style="font-size:0.84rem;color:var(--muted);margin-bottom:8px;">${escapeHtml(r.description)}</p>
-            ${r.photo_data ? `<img src="${r.photo_data}" alt="Breeding site evidence" class="photo-preview" />` : ""}
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
-              <span style="font-size:0.75rem;color:var(--muted);">
-                By ${escapeHtml(r.reporter_name)} · ${escapeHtml(r.created_at)}
-              </span>
-              <select class="btn btn-ghost btn-sm" aria-label="Update report status" onchange="window.DengueGuardDashboard.updateReportStatus(${r.id}, this.value)">
-                ${statuses
-                  .map(
-                    (st) =>
-                      `<option value="${escapeHtml(st)}" ${st === r.status ? "selected" : ""}>${escapeHtml(st)}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
-          </div>
-        `
-        )
-        .join("");
+      filterReports();
     } catch (err) {
-      container.innerHTML = `<div class="emergency-box">${escapeHtml(err.message)}</div>`;
+      cachedReports = [];
+      if (badgeEl) badgeEl.textContent = "Feed Unavailable";
+      container.innerHTML = `
+        <div class="emergency-box">
+          <strong>Unable to load reports:</strong> ${escapeHtml(err.message)}
+          <div class="state-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderReportsPage()">Retry Reports</button>
+          </div>
+        </div>
+      `;
     }
   }
 
@@ -772,6 +1048,7 @@ window.DengueGuardDashboard = (() => {
     e.preventDefault();
     const errBox = document.getElementById("report-error-box");
     const okBox = document.getElementById("report-success-box");
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     errBox?.classList.add("hidden");
     okBox?.classList.add("hidden");
 
@@ -784,6 +1061,7 @@ window.DengueGuardDashboard = (() => {
       photo_data: uploadedPhotoDataUrl || "",
     };
 
+    if (submitBtn) submitBtn.disabled = true;
     try {
       const res = await fetch("/api/reports", {
         method: "POST",
@@ -796,35 +1074,57 @@ window.DengueGuardDashboard = (() => {
           errBox.textContent = data.error || "Could not save report.";
           errBox.classList.remove("hidden");
         }
-        return;
+        return false;
       }
 
       if (okBox) {
-        okBox.textContent = `Saved ${data.report.report_code} to SQLite database (${data.report.status}).`;
+        okBox.textContent = `Saved ${data.report.report_code} to surveillance database (${data.report.status}).`;
         okBox.classList.remove("hidden");
       }
-      window.DengueGuardApp.showToast(`Report ${data.report.report_code} saved to SQLite`);
+      window.DengueGuardApp.showToast(`Report ${data.report.report_code} saved`);
       e.target.reset();
+      const addrCount = document.getElementById("report-address-count");
+      const descCount = document.getElementById("report-desc-count");
+      if (addrCount) addrCount.textContent = "0 / 180";
+      if (descCount) descCount.textContent = "0 / 600";
       document.getElementById("report-photo-preview")?.classList.add("hidden");
+      document.getElementById("report-photo-meta")?.classList.add("hidden");
 
       await renderReportsPage();
       await renderOverview();
       await renderAlertsPage();
+      return true;
     } catch (err) {
       if (errBox) {
         errBox.textContent = `Network error submitting report: ${err.message}`;
         errBox.classList.remove("hidden");
       }
+      return false;
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
   async function updateReportStatus(reportId, status) {
+    if (!adminToken) {
+      window.DengueGuardApp.showToast("Administrator sign-in on AI Risk Analysis is required to moderate status.");
+      return;
+    }
     try {
-      const res = await fetch(`/api/reports/${reportId}/status`, {
+      const res = await fetch(`/api/reports/${Number(reportId)}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminToken}`,
+        },
         body: JSON.stringify({ status }),
       });
+      if (res.status === 401 || res.status === 403) {
+        adminToken = null;
+        window.DengueGuardApp.showToast("Admin session expired. Sign in again to moderate reports.");
+        await renderReportsPage();
+        return;
+      }
       if (res.ok) {
         window.DengueGuardApp.showToast(`Updated report status to "${status}"`);
         await renderReportsPage();
@@ -846,10 +1146,11 @@ window.DengueGuardDashboard = (() => {
       return `
         <label class="checklist-item ${isChecked ? "checked" : ""}">
           <input type="checkbox" ${isChecked ? "checked" : ""} onchange="window.DengueGuardDashboard.toggleChecklist('${item.id}')" />
-          <div style="flex:1;">
-            <strong style="font-size:0.88rem;">${escapeHtml(item.title)}</strong>
-            <div class="card-sub">Recommended: ${escapeHtml(item.frequency)}</div>
+          <div style="flex:1;min-width:0;">
+            <strong style="font-size:0.88rem;display:block;">${escapeHtml(item.title)}</strong>
+            <span class="card-sub">Recommended: ${escapeHtml(item.frequency)}</span>
           </div>
+          <span class="demo-chip ${isChecked ? "chip-teal" : ""}">${isChecked ? "Done" : escapeHtml(item.frequency)}</span>
         </label>
       `;
     }).join("");
@@ -868,15 +1169,27 @@ window.DengueGuardDashboard = (() => {
     renderPreventionPage();
   }
 
+  function resetChecklist() {
+    localStorage.setItem(CHECKLIST_KEY, JSON.stringify([]));
+    renderPreventionPage();
+  }
+
   // ---------------- Advisories & Alerts ----------------
   async function renderAlertsPage(filterType) {
     if (filterType) activeAlertFilter = filterType;
+    const listElPre = document.getElementById("alerts-list-container");
+    if (listElPre && cachedAdvisories.length === 0) {
+      listElPre.innerHTML = `<div class="factor-row">${skeletonLinesHtml(3)}</div>`;
+    }
+
+    lastAlertsFetchFailed = false;
     try {
       const res = await fetch("/api/alerts");
-      if (!res.ok) throw new Error("Failed to load advisories.");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       cachedAdvisories = data.advisories || [];
     } catch {
+      lastAlertsFetchFailed = true;
       cachedAdvisories = [];
     }
 
@@ -896,10 +1209,38 @@ window.DengueGuardDashboard = (() => {
       (a) => activeAlertFilter === "All" || a.type === activeAlertFilter
     );
 
+    const summaryCountEl = document.getElementById("alerts-summary-count");
+    if (summaryCountEl) {
+      if (lastAlertsFetchFailed) {
+        summaryCountEl.textContent = "Feed Unavailable";
+      } else if (activeAlertFilter === "All") {
+        summaryCountEl.textContent = `${count} Advisories`;
+      } else {
+        summaryCountEl.textContent = `${filtered.length} of ${count} Advisories`;
+      }
+    }
+
     const listEl = document.getElementById("alerts-list-container");
     if (listEl) {
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="factor-row">No advisories match this filter.</div>`;
+      if (lastAlertsFetchFailed) {
+        listEl.innerHTML = `
+          <div class="emergency-box">
+            <strong>Unable to load advisories right now.</strong>
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderAlertsPage()">Retry Advisories</button>
+            </div>
+          </div>
+        `;
+      } else if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state-box">
+            <strong>No advisories match this filter</strong>
+            <span class="card-sub">Switch back to all advisories to inspect observed surveillance and community entries.</span>
+            <div class="state-actions">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.renderAlertsPage('All')">Show All Advisories</button>
+            </div>
+          </div>
+        `;
       } else {
         listEl.innerHTML = filtered
           .map((a) => {
@@ -907,32 +1248,41 @@ window.DengueGuardDashboard = (() => {
             const sourceLabel =
               a.source_type === "official_surveillance"
                 ? "Official Surveillance Snapshot"
-                : "Community Report (SQLite)";
+                : "Community Report (Persisted)";
             return `
-              <div class="alert-card ${sevClass}">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <article class="alert-card ${sevClass}">
+                <div class="advisory-head">
+                  <div class="advisory-badges">
                     <span class="risk-pill ${badgeClass(a.severity)}">${escapeHtml(a.severity)}</span>
                     <span class="demo-chip chip-info">${escapeHtml(sourceLabel)} · ${escapeHtml(a.division)}</span>
                     <span class="demo-chip">${escapeHtml(a.assessment_kind || "Observed Burden")}</span>
                   </div>
                   <span class="card-sub">${escapeHtml(a.timestamp)}</span>
                 </div>
-                <h3 style="font-size:1rem;font-weight:600;margin-bottom:5px;">${escapeHtml(a.title)}</h3>
-                <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">${escapeHtml(a.message)}</p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px;">
-                  <div class="factor-row"><strong>Data Source:</strong> ${escapeHtml(a.data_source || "Unavailable")}</div>
-                  <div class="factor-row"><strong>Observation Period:</strong> ${escapeHtml(a.observation_period || "Unavailable")}</div>
-                  <div class="factor-row"><strong>Geographic Coverage:</strong> ${escapeHtml(a.geographic_coverage || "Unavailable")}</div>
-                  <div class="factor-row"><strong>Last Updated:</strong> ${escapeHtml(a.last_updated || "Unavailable")}</div>
-                </div>
-                <div class="factor-row" style="margin-bottom:6px;">
-                  <strong>Assessment Methodology:</strong> ${escapeHtml(a.risk_methodology || "Rule-based summary")}
-                </div>
-                <div class="factor-row" style="background:var(--teal-soft);border-color:#99F6E4;">
+                <h3 class="advisory-title">${escapeHtml(a.title)}</h3>
+                <p class="advisory-message">${escapeHtml(a.message)}</p>
+                <div class="advisory-action-callout">
                   <strong>Recommended Action:</strong> ${escapeHtml(a.action)}
                 </div>
-              </div>
+                <div class="advisory-meta-strip">
+                  <span><strong>Source:</strong> ${escapeHtml(a.data_source || "Unavailable")}</span>
+                  <span><strong>Period:</strong> ${escapeHtml(a.observation_period || "Unavailable")}</span>
+                  <span><strong>Coverage:</strong> ${escapeHtml(a.geographic_coverage || "Unavailable")}</span>
+                  <span><strong>Updated:</strong> ${escapeHtml(a.last_updated || "Unavailable")}</span>
+                </div>
+                <details class="advisory-provenance">
+                  <summary>Methodology &amp; Provenance</summary>
+                  <div class="advisory-provenance-grid">
+                    <div class="factor-row"><strong>Data Source:</strong> ${escapeHtml(a.data_source || "Unavailable")}</div>
+                    <div class="factor-row"><strong>Observation Period:</strong> ${escapeHtml(a.observation_period || "Unavailable")}</div>
+                    <div class="factor-row"><strong>Geographic Coverage:</strong> ${escapeHtml(a.geographic_coverage || "Unavailable")}</div>
+                    <div class="factor-row"><strong>Last Updated:</strong> ${escapeHtml(a.last_updated || "Unavailable")}</div>
+                  </div>
+                  <div class="factor-row" style="margin-top:8px;">
+                    <strong>Assessment Methodology:</strong> ${escapeHtml(a.risk_methodology || "Rule-based summary")}
+                  </div>
+                </details>
+              </article>
             `;
           })
           .join("");
@@ -969,10 +1319,14 @@ window.DengueGuardDashboard = (() => {
     handleAdminLogin,
     handleAdminUpload,
     renderReportsPage,
+    filterReports,
+    resetReportFilters,
     handleReportSubmit,
     updateReportStatus,
     renderPreventionPage,
     toggleChecklist,
+    resetChecklist,
     renderAlertsPage,
+    focusReportForm,
   };
 })();

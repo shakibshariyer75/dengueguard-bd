@@ -15,7 +15,7 @@
   <!-- Persistent Data Transparency Strip -->
   <div class="demo-strip" role="status">
     <span class="demo-strip-badge">DATA TRANSPARENCY</span>
-    <span>DGHS Snapshot (2018–2026-06-03) · Live NASA POWER Weather · SQLite Community Reports · District ML Disabled Due to Data Scope</span>
+    <span>DGHS Snapshot (2018–2026-06-03) · Live NASA POWER Weather · Persisted Community Reports · District ML Disabled Due to Data Scope</span>
   </div>
 
   <!-- =========================================================
@@ -33,13 +33,14 @@
         </div>
         <nav class="landing-links" aria-label="Landing Sections">
           <a href="#capabilities">Capabilities</a>
-          <a href="#how-it-works">Architecture</a>
+          <a href="#how-it-works">Pipeline</a>
           <a href="#weather-showcase">Weather Data</a>
-          <a href="#community-showcase">Community &amp; Prevention</a>
+          <a href="#governance">Governance</a>
+          <a href="#community-showcase">Community</a>
         </nav>
         <div class="landing-actions">
-          <button class="btn btn-outline-light btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">Explore Risk Map</button>
-          <button class="btn btn-primary btn-sm" onclick="window.DengueGuardApp.navigateTo('overview')">View Dashboard</button>
+          <button type="button" class="btn btn-outline-light btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">Risk Map</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.DengueGuardApp.navigateTo('overview')">Open Workspace</button>
         </div>
       </div>
     </header>
@@ -49,34 +50,34 @@
         <div>
           <div class="hero-eyebrow">
             <i data-lucide="shield-check" style="width:14px;height:14px;"></i>
-            Bangladesh Public Health Surveillance Platform
+            Bangladesh Dengue Surveillance &amp; Weather Intelligence
           </div>
           <h1 class="hero-title">Predict Risk.<br /><span>Protect Communities.</span></h1>
           <p class="hero-subtitle">
-            DengueGuard BD unifies verified DGHS hospital surveillance snapshots, NASA POWER daily meteorological observations, official ADM1 GeoJSON boundaries, and persistent SQLite community hazard reporting.
+            An auditable public health intelligence platform unifying DGHS hospital surveillance snapshots, NASA POWER daily meteorology, official ADM1 boundaries, and persisted citizen hazard reports.
           </p>
           <div class="hero-cta-group">
-            <button class="btn btn-primary" onclick="window.DengueGuardApp.navigateTo('map')">
+            <button type="button" class="btn btn-primary" onclick="window.DengueGuardApp.navigateTo('map')">
               <i data-lucide="map" style="width:17px;height:17px;"></i>
               Explore Risk Map
             </button>
-            <button class="btn btn-outline-light" onclick="window.DengueGuardApp.navigateTo('overview')">
+            <button type="button" class="btn btn-outline-light" onclick="window.DengueGuardApp.navigateTo('overview')">
               <i data-lucide="layout-dashboard" style="width:17px;height:17px;"></i>
-              View Dashboard
+              View Surveillance Dashboard
             </button>
           </div>
           <div class="hero-metrics">
             <div class="hero-metric">
               <strong>8 Divisions (ADM1)</strong>
-              <span>Verified GeoJSON &amp; DGHS Coverage</span>
+              <span>geoBoundaries GeoJSON &amp; DGHS Coverage</span>
             </div>
             <div class="hero-metric">
               <strong>NASA POWER API</strong>
-              <span>Daily Temp, Rainfall &amp; Humidity</span>
+              <span>Daily Temp, Humidity &amp; Precipitation</span>
             </div>
             <div class="hero-metric">
-              <strong>SQLite + Flask</strong>
-              <span>Persistent Community Reporting</span>
+              <strong>6-Gate Safety Audit</strong>
+              <span>Leakage-Free ML &amp; Calibrated Bundles</span>
             </div>
           </div>
         </div>
@@ -85,14 +86,48 @@
           <div class="hero-preview-head">
             <strong style="display:flex;align-items:center;gap:7px;">
               <i data-lucide="radar" style="width:16px;height:16px;color:#2DD4BF;"></i>
-              Bangladesh 8-Division Burden Map
+              Bangladesh ADM1 Burden Map
             </strong>
             <span class="demo-strip-badge">DGHS 2026 YTD</span>
           </div>
           <div id="hero-map-preview" class="hero-map-box"></div>
           <div class="hero-preview-foot">
-            <span>Official ADM1 boundaries colored by DGHS YTD burden</span>
-            <button class="btn btn-primary btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">Open Full Map →</button>
+            <span>Shaded by verified DGHS 2026 YTD admitted case burden</span>
+            <button type="button" class="hero-preview-link" onclick="window.DengueGuardApp.navigateTo('map')">Inspect interactive GIS map →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-snapshot-wrap" aria-label="Verified Surveillance Snapshot">
+      <div class="landing-snapshot-card">
+        <div class="landing-snapshot-head">
+          <div>
+            <strong class="landing-snapshot-title">Verified Surveillance Snapshot</strong>
+            <span id="landing-snap-period" class="card-sub">Loading verified DGHS summary...</span>
+          </div>
+          <span class="demo-chip chip-teal">Source: Archived DGHS Snapshot · Live DB</span>
+        </div>
+        <div class="landing-snapshot-grid tabular-nums">
+          <div class="landing-snap-item">
+            <span class="landing-snap-label">2026 YTD Admitted Cases</span>
+            <strong id="landing-snap-cases" class="landing-snap-val">—</strong>
+            <span class="landing-snap-sub">Across 8 official ADM1 divisions</span>
+          </div>
+          <div class="landing-snap-item">
+            <span class="landing-snap-label">High-Burden Divisions</span>
+            <strong id="landing-snap-high" class="landing-snap-val" style="color:var(--critical);">—</strong>
+            <span class="landing-snap-sub">Very High &amp; High YTD burden tiers</span>
+          </div>
+          <div class="landing-snap-item">
+            <span class="landing-snap-label">2026 YTD Hospital Deaths</span>
+            <strong id="landing-snap-deaths" class="landing-snap-val" style="color:var(--moderate);">—</strong>
+            <span class="landing-snap-sub">Verified DGHS hospitalized reports</span>
+          </div>
+          <div class="landing-snap-item">
+            <span class="landing-snap-label">Persisted Citizen Reports</span>
+            <strong id="landing-snap-reports" class="landing-snap-val" style="color:var(--teal-hover);">—</strong>
+            <span class="landing-snap-sub">Logged in surveillance database</span>
           </div>
         </div>
       </div>
@@ -101,39 +136,39 @@
     <section id="capabilities" class="landing-section">
       <div class="section-header">
         <span class="section-kicker">Platform Capabilities</span>
-        <h2>Designed for Epidemiological Clarity &amp; Community Action</h2>
-        <p>Every panel strictly distinguishes official surveillance records, observed satellite weather, and community submissions.</p>
+        <h2>Built for Epidemiological Clarity &amp; Community Action</h2>
+        <p>Every workspace strictly separates verified government snapshots, satellite meteorology, community reports, and offline ML benchmarks.</p>
       </div>
       <div class="feature-grid-3">
         <div class="feature-card">
           <div class="icon-box icon-blue"><i data-lucide="map-pinned"></i></div>
-          <h3>ADM1 Division GeoJSON Map</h3>
-          <p>Interactive Leaflet visualization mapping Bangladesh's 8 divisions at the exact geographic granularity supported by verified DGHS records.</p>
+          <h3>ADM1 Division GIS Mapping</h3>
+          <p>Interactive Leaflet boundaries across all 8 Bangladesh divisions matching the verified geographic scope of DGHS surveillance records.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box icon-teal"><i data-lucide="brain-circuit"></i></div>
-          <h3>Chronological ML Audit</h3>
-          <p>Evaluates out-of-time weekly baselines vs. Random Forest and Logistic Regression while keeping unsupported district models disabled.</p>
+          <h3>Safety-Gated ML Audit</h3>
+          <p>Evaluates chronological 1- to 4-week ahead models and calibration curves while keeping live forecasts locked behind 6 strict gates.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box icon-warning"><i data-lucide="cloud-sun-rain"></i></div>
           <h3>NASA POWER Weather</h3>
-          <p>Ingests daily temperature, precipitation, and relative humidity with SQLite caching and explicit unavailable-data states.</p>
+          <p>Queries daily T2M temperature, RH2M humidity, and PRECTOTCORR rainfall per division with sentinel filtering and DB caching.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box icon-danger"><i data-lucide="megaphone"></i></div>
           <h3>Citizen Hazard Reporting</h3>
-          <p>Validates and stores stagnant-water and clogged-drain reports in SQLite with photo previews and moderation statuses.</p>
+          <p>Validates stagnant-water and clogged-drain submissions with optional photo previews, coordinate tags, and persisted moderation status.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box icon-success"><i data-lucide="check-square"></i></div>
           <h3>Prevention Center</h3>
-          <p>Interactive household cleaning checklist, symptom recognition guide, and urgent clinical red-flag guidance.</p>
+          <p>Actionable weekly household container cleaning checklists alongside early symptom recognition and clinical warning signs.</p>
         </div>
         <div class="feature-card">
           <div class="icon-box icon-blue"><i data-lucide="bell-ring"></i></div>
-          <h3>Source-Labeled Advisories</h3>
-          <p>Structured advisories carrying full data source, observation window, geographic coverage, and methodology metadata.</p>
+          <h3>Provenance-Labeled Advisories</h3>
+          <p>Severity-ranked advisories attaching observation periods, coverage boundaries, data sources, and assessment methodology.</p>
         </div>
       </div>
     </section>
@@ -141,30 +176,42 @@
     <section id="how-it-works" class="landing-section-alt">
       <div class="landing-section">
         <div class="section-header">
-          <span class="section-kicker">Architecture</span>
-          <h2>End-to-End Integrity Pipeline</h2>
-          <p>Raw surveillance data remains untouched while cleaned datasets, weather cache, and citizen reports power modular Flask APIs.</p>
+          <span class="section-kicker">Methodology &amp; Pipeline</span>
+          <h2>End-to-End Epidemiological Integrity</h2>
+          <p>Immutable raw records feed reproducible cleaning, meteorological alignment, and strict time-ordered validation.</p>
         </div>
         <div class="steps-grid">
           <div class="step-card">
-            <span class="step-num">1</span>
-            <h3>Data Validation Audit</h3>
-            <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Detects typos, missing dates, duplicates, and outliers between <code>data/raw/</code> and <code>data/processed/</code>.</p>
+            <div class="step-card-head">
+              <span class="step-num">1</span>
+              <span class="step-stage">Validation</span>
+            </div>
+            <h3>Data Quality Audit</h3>
+            <p class="step-card-copy">Detects missing dates, duplicate rows, schema mismatches, and extreme outliers between raw and processed datasets.</p>
           </div>
           <div class="step-card">
-            <span class="step-num">2</span>
+            <div class="step-card-head">
+              <span class="step-num">2</span>
+              <span class="step-stage">Meteorology</span>
+            </div>
             <h3>NASA POWER Alignment</h3>
-            <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Queries daily observations per division coordinate, filtering <code>-999</code> unprocessed sentinel days.</p>
+            <p class="step-card-copy">Aligns daily station-grid temperature, rainfall, and humidity per division centroid while rejecting <code>-999</code> sentinel values.</p>
           </div>
           <div class="step-card">
-            <span class="step-num">3</span>
-            <h3>Leakage-Free Benchmarking</h3>
-            <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Applies strictly chronological splits and division-grouped lags without random shuffling.</p>
+            <div class="step-card-head">
+              <span class="step-num">3</span>
+              <span class="step-stage">Verification</span>
+            </div>
+            <h3>Chronological Evaluation</h3>
+            <p class="step-card-copy">Trains and calibrates models with time-ordered splits and grouped division lags without random future leakage.</p>
           </div>
           <div class="step-card">
-            <span class="step-num">4</span>
-            <h3>Community Loop</h3>
-            <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Persists verified citizen hazard reports in SQLite alongside prevention checklists.</p>
+            <div class="step-card-head">
+              <span class="step-num">4</span>
+              <span class="step-stage">Response</span>
+            </div>
+            <h3>Community Prevention</h3>
+            <p class="step-card-copy">Pairs persisted citizen hazard tracking with clear prevention checklists and transparent risk advisories.</p>
           </div>
         </div>
       </div>
@@ -174,46 +221,71 @@
       <div class="showcase-split">
         <div>
           <span class="section-kicker">Weather Intelligence</span>
-          <h2 style="font-size:1.75rem;margin-bottom:10px;">Real Meteorological Signals Across 8 Divisions</h2>
+          <h2 style="font-size:1.75rem;margin-bottom:10px;">Observed Satellite Meteorology Across 8 Divisions</h2>
           <p style="color:var(--muted);margin-bottom:18px;">
-            Inspect daily mean/min/max temperature, precipitation, and relative humidity sourced directly from NASA POWER Daily API and cached in SQLite.
+            Inspect daily temperature bounds, precipitation surges, and relative humidity fetched from NASA POWER and cached with explicit unavailable-data handling.
           </p>
-          <button class="btn btn-blue" onclick="window.DengueGuardApp.navigateTo('weather')">Open Weather Intelligence</button>
+          <button type="button" class="btn btn-blue" onclick="window.DengueGuardApp.navigateTo('weather')">Open Weather Intelligence</button>
         </div>
         <div class="showcase-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <strong>Verified Meteorological Parameters</strong>
-            <span class="demo-chip chip-teal">NASA POWER API</span>
+            <span class="demo-chip chip-teal">NASA POWER Daily API</span>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
+          <div class="showcase-param-grid">
             <div class="factor-row"><strong>T2M</strong><br/><span class="card-sub">Temp at 2m (°C)</span></div>
             <div class="factor-row"><strong>RH2M</strong><br/><span class="card-sub">Humidity (%)</span></div>
             <div class="factor-row"><strong>PRECTOTCORR</strong><br/><span class="card-sub">Rainfall (mm)</span></div>
           </div>
-          <p class="card-sub">Unprocessed near-real-time <code>-999</code> sentinel values are automatically excluded.</p>
+          <p class="card-sub">Unprocessed near-real-time <code>-999</code> sentinel days are excluded automatically before summary statistics or model features compute.</p>
         </div>
       </div>
     </section>
 
-    <section id="community-showcase" class="landing-section-alt">
+    <section id="governance" class="landing-section-alt">
       <div class="landing-section">
-        <div class="showcase-split">
-          <div class="showcase-card">
-            <img src="assets/images/prevention-home.svg" alt="Community prevention illustration" style="width:100%;max-height:130px;object-fit:contain;margin-bottom:12px;" />
-            <h3>Report Local Breeding Sites</h3>
-            <p style="color:var(--muted);font-size:0.88rem;margin:8px 0 14px;">
-              Log stagnant water, clogged drains, or construction puddles directly into SQLite with status tracking.
-            </p>
-            <button class="btn btn-primary btn-sm" onclick="window.DengueGuardApp.navigateTo('reports')">Open Citizen Reporting</button>
+        <div class="section-header">
+          <span class="section-kicker">Data Governance &amp; Transparency</span>
+          <h2>Explicit Scientific Boundaries</h2>
+          <p>DengueGuard BD never substitutes offline benchmarks for live official surveillance or invents missing sub-national records.</p>
+        </div>
+        <div class="feature-grid-3">
+          <div class="governance-card">
+            <span class="demo-chip chip-info">Geographic Scope</span>
+            <h3>ADM1 Division Verification</h3>
+            <p>All 8 official divisions are backed by DGHS snapshots and geoBoundaries GeoJSON. District-level (ADM2) predictions stay disabled where verified time-series data is absent.</p>
           </div>
-          <div class="showcase-card">
-            <img src="assets/images/symptoms-care.svg" alt="Dengue symptoms awareness illustration" style="width:100%;max-height:130px;object-fit:contain;margin-bottom:12px;" />
-            <h3>Prevention &amp; Symptom Awareness</h3>
-            <p style="color:var(--muted);font-size:0.88rem;margin:8px 0 14px;">
-              Track weekly household container cleaning and review urgent medical warning signs.
-            </p>
-            <button class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('prevention')">Visit Prevention Center</button>
+          <div class="governance-card">
+            <span class="demo-chip chip-teal">Model Readiness</span>
+            <h3>6-Gate Forecast Refusal</h3>
+            <p>Live forward forecasts remain blocked unless contiguous validated weekly CSV uploads (&gt;=4 weeks, &lt;=21d old), weather alignment, and schema validation all pass.</p>
           </div>
+          <div class="governance-card">
+            <span class="demo-chip">Source Attribution</span>
+            <h3>Separated Evidence Streams</h3>
+            <p>Archived DGHS surveillance counts, live NASA POWER meteorology, citizen hazard reports, and retrospective ML benchmarks are always labeled independently.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="community-showcase" class="landing-section">
+      <div class="showcase-split">
+        <div class="showcase-card">
+          <img src="assets/images/prevention-home.svg" alt="Community prevention illustration" style="width:100%;max-height:130px;object-fit:contain;margin-bottom:12px;" />
+          <h3>Report Local Breeding Sites</h3>
+          <p style="color:var(--muted);font-size:0.88rem;margin:8px 0 14px;">
+            Submit stagnant water, clogged drains, or construction puddles directly to the surveillance database with status tracking.
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.DengueGuardApp.navigateTo('reports')">Open Citizen Reporting</button>
+        </div>
+        <div class="showcase-card">
+          <img src="assets/images/symptoms-care.svg" alt="Dengue symptoms awareness illustration" style="width:100%;max-height:130px;object-fit:contain;margin-bottom:12px;" />
+          <h3>Prevention &amp; Symptom Awareness</h3>
+          <p style="color:var(--muted);font-size:0.88rem;margin:8px 0 14px;">
+            Follow weekly household source-reduction checklists and learn critical dengue clinical red flags.
+          </p>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('prevention')">Visit Prevention Center</button>
         </div>
       </div>
     </section>
@@ -225,7 +297,7 @@
             <img src="assets/images/logo-mark.svg" alt="DengueGuard BD" />
             <span class="brand-title" style="color:#fff;">DengueGuard BD</span>
           </div>
-          <p>Public health intelligence platform built with Python Flask, SQLite, Pandas, Scikit-learn, Leaflet, and Chart.js.</p>
+          <p>Public health intelligence platform built with Python Flask, PostgreSQL/SQLite, Pandas, Scikit-learn, Leaflet, and Chart.js.</p>
         </div>
         <div class="footer-col">
           <h4>Platform</h4>
@@ -313,8 +385,8 @@
 
       <div class="sidebar-footer">
         <div class="sidebar-demo-box">
-          <strong>Flask + SQLite Active</strong><br />
-          DGHS snapshot (to Jun 3, 2026) &amp; live NASA POWER weather.
+          <strong id="sidebar-runtime-title">Surveillance Backend</strong><br />
+          <span id="sidebar-runtime-meta">Checking runtime &amp; dataset status...</span>
         </div>
         <button class="nav-item" onclick="window.DengueGuardApp.navigateTo('landing')" title="Back to Landing Page">
           <i data-lucide="arrow-left" style="width:17px;height:17px;"></i>
@@ -337,12 +409,16 @@
         </div>
 
         <div class="topbar-right">
-          <span class="freshness-pill" title="Latest verified dataset timestamp">
-            <span class="freshness-dot"></span>
-            Jun 2026 · Live Weather
+          <span id="topbar-freshness-pill" class="freshness-pill" title="Latest backend &amp; surveillance health status">
+            <span id="topbar-freshness-dot" class="freshness-dot"></span>
+            <span id="topbar-freshness-text">Checking API health...</span>
           </span>
 
-          <div class="search-box">
+          <button id="mobile-search-toggle" class="icon-btn mobile-search-btn" type="button" aria-label="Search Bangladesh divisions" aria-expanded="false">
+            <i data-lucide="search" style="width:16px;height:16px;"></i>
+          </button>
+
+          <div id="global-search-box" class="search-box">
             <i data-lucide="search"></i>
             <input id="global-search-input" type="text" placeholder="Jump to division..." autocomplete="off" aria-label="Search Bangladesh divisions" />
             <span class="kbd-hint">/</span>
@@ -371,7 +447,7 @@
           <div id="profile-popover" class="notif-popover hidden" style="width:270px;" role="dialog" aria-label="Workspace menu">
             <div style="margin-bottom:10px;">
               <strong style="font-size:0.88rem;">TechArenaX Workspace</strong>
-              <div class="card-sub">Python Flask · SQLite · NASA POWER</div>
+              <div class="card-sub">Python Flask · Surveillance DB · NASA POWER</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;">
               <button class="btn btn-ghost btn-sm" style="justify-content:flex-start;" onclick="window.DengueGuardApp.openSystemModal()">
@@ -397,9 +473,13 @@
             <h1>Public Health Surveillance Dashboard</h1>
             <p id="dashboard-last-updated">Loading verified DGHS surveillance summary...</p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span class="demo-chip chip-info">Official DGHS Snapshot</span>
-            <button class="btn btn-blue btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('ai')">
+              <i data-lucide="file-check" style="width:14px;height:14px;"></i>
+              ML Readiness
+            </button>
+            <button type="button" class="btn btn-blue btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">
               <i data-lucide="map" style="width:14px;height:14px;"></i>
               Explore Map
             </button>
@@ -407,37 +487,37 @@
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
+          <div class="kpi-card kpi-accent-blue">
             <div class="kpi-top">
               <span>2026 YTD Division Cases</span>
               <span class="icon-box icon-blue" style="width:30px;height:30px;margin:0;"><i data-lucide="activity" style="width:15px;height:15px;"></i></span>
             </div>
-            <div class="kpi-val" id="kpi-total-cases">—</div>
-            <div class="kpi-foot">DGHS Jan 1 – Jun 3, 2026 (8 divisions)</div>
+            <div class="kpi-val tabular-nums" id="kpi-total-cases">—</div>
+            <div class="kpi-foot">DGHS Jan 1 – Jun 3, 2026 · 8 divisions</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-accent-critical">
             <div class="kpi-top">
               <span>High-Burden Divisions</span>
               <span class="icon-box icon-danger" style="width:30px;height:30px;margin:0;"><i data-lucide="alert-octagon" style="width:15px;height:15px;"></i></span>
             </div>
-            <div class="kpi-val" id="kpi-high-risk" style="color:var(--critical);">—</div>
-            <div class="kpi-foot">Very High &amp; High YTD observed tiers</div>
+            <div class="kpi-val tabular-nums" id="kpi-high-risk" style="color:var(--critical);">—</div>
+            <div class="kpi-foot">Very High &amp; High YTD tiers (of 8)</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-accent-moderate">
             <div class="kpi-top">
               <span>2026 YTD Division Deaths</span>
               <span class="icon-box icon-warning" style="width:30px;height:30px;margin:0;"><i data-lucide="heart-pulse" style="width:15px;height:15px;"></i></span>
             </div>
-            <div class="kpi-val" id="kpi-weather-risk" style="color:var(--moderate);">—</div>
+            <div class="kpi-val tabular-nums" id="kpi-weather-risk" style="color:var(--moderate);">—</div>
             <div class="kpi-foot">Hospitalized admissions only (DGHS)</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-accent-teal">
             <div class="kpi-top">
-              <span>Citizen Reports (SQLite)</span>
+              <span>Citizen Reports</span>
               <span class="icon-box icon-teal" style="width:30px;height:30px;margin:0;"><i data-lucide="map-pin" style="width:15px;height:15px;"></i></span>
             </div>
-            <div class="kpi-val" id="kpi-community-reports" style="color:var(--teal);">—</div>
-            <div class="kpi-foot">Community-submitted hazards in DB</div>
+            <div class="kpi-val tabular-nums" id="kpi-community-reports" style="color:var(--teal-hover);">—</div>
+            <div class="kpi-foot">Persisted community hazards in DB</div>
           </div>
         </div>
 
@@ -446,9 +526,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Weekly National Admitted Cases (DGHS 2023–2025)</h2>
-                <p class="card-sub">Official weekly national hospital admissions (W01–W52)</p>
+                <p class="card-sub">Multi-year weekly hospital admission curves comparing epidemic peak timing (W01–W52)</p>
               </div>
-              <span class="demo-chip chip-info">Official Surveillance</span>
+              <span class="demo-chip chip-info">Weekly Surveillance</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-dengue-trend"></canvas></div>
           </div>
@@ -456,9 +536,10 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">2026 YTD Division Burden Distribution</h2>
-                <p class="card-sub">8 official divisions grouped by observed YTD tier</p>
+                <h2 class="card-title">2026 YTD Division Burden Tiers</h2>
+                <p class="card-sub">All 8 divisions classified strictly by cumulative DGHS hospital burden</p>
               </div>
+              <span class="demo-chip">8 Divisions</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-risk-dist"></canvas></div>
           </div>
@@ -469,8 +550,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Monthly National Case Analysis (2023–2025)</h2>
-                <p class="card-sub">Seasonal monsoon surges (Jul–Nov transmission peak)</p>
+                <p class="card-sub">Monsoon seasonality trajectory highlighting Jul–Nov amplification</p>
               </div>
+              <span class="demo-chip">3-Year Baseline</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-monthly-analysis"></canvas></div>
           </div>
@@ -478,15 +560,15 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Live Weather &amp; Recent Community Reports</h2>
-                <p class="card-sub">NASA POWER Dhaka snapshot + latest SQLite citizen entries</p>
+                <h2 class="card-title">Dhaka Weather &amp; Recent Citizen Reports</h2>
+                <p class="card-sub">NASA POWER daily meteorology + latest persisted community hazards</p>
               </div>
-              <button class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('weather')">Weather Details</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('weather')">Weather Details</button>
             </div>
-            <div id="overview-weather-strip" class="factor-row" style="margin-bottom:12px;">
+            <div id="overview-weather-strip" class="overview-weather-card" style="margin-bottom:12px;">
               Loading NASA POWER summary for Dhaka...
             </div>
-            <div id="overview-recent-reports" class="activity-list" style="margin-bottom:12px;"></div>
+            <div id="overview-recent-reports" class="activity-list"></div>
           </div>
         </div>
 
@@ -494,19 +576,19 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Division-Wise Surveillance Ranking (DGHS 2026 YTD)</h2>
-                <p class="card-sub">Click any row to inspect its ADM1 polygon on the Bangladesh Risk Map</p>
+                <h2 class="card-title">8-Division Surveillance Ranking (DGHS 2026 YTD)</h2>
+                <p class="card-sub">Select any row to highlight its ADM1 boundary on the Bangladesh Risk Map</p>
               </div>
-              <button class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">Open Map</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('map')">Open Map</button>
             </div>
             <div class="table-wrap">
-              <table class="data-table">
+              <table class="data-table overview-ranking-table">
                 <thead>
                   <tr>
                     <th>Rank</th>
                     <th>Division (BBS 2022 Pop.)</th>
                     <th>2026 YTD Admitted</th>
-                    <th>Incidence Rate</th>
+                    <th>Incidence / 100k</th>
                     <th>Observed Burden</th>
                   </tr>
                 </thead>
@@ -519,10 +601,11 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Dataset Provenance &amp; Audit</h2>
-                <p class="card-sub">Verified ranges, missing values, and duplicates</p>
+                <p class="card-sub">Verified temporal coverage, missing counts, and duplicate checks</p>
               </div>
+              <span class="demo-chip chip-teal">Audited</span>
             </div>
-            <div id="recent-activity-list" class="activity-list" style="max-height:360px;overflow-y:auto;"></div>
+            <div id="recent-activity-list" class="activity-list provenance-audit-list"></div>
           </div>
         </div>
       </section>
@@ -532,51 +615,54 @@
         <div class="page-header">
           <div>
             <h1>Bangladesh Dengue Risk Map</h1>
-            <p>Official ADM1 division polygons (geoBoundaries) shaded by verified DGHS 2026 YTD burden + SQLite citizen report pins.</p>
+            <p>Interactive ADM1 GIS view pairing verified DGHS 2026 YTD division burden with persisted citizen hazard pins.</p>
           </div>
-          <span class="demo-chip chip-teal">ADM1 Division Level Only</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="map-visible-count" class="demo-chip chip-info">Loading divisions...</span>
+            <span class="demo-chip chip-teal">ADM1 Division Level Only</span>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card map-workspace-card">
           <div class="map-toolbar">
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <div class="search-box" style="width:230px;">
+            <div class="map-toolbar-left">
+              <div class="search-box map-search-field">
                 <i data-lucide="search"></i>
-                <input id="map-search-input" type="text" placeholder="Search 8 divisions..." aria-label="Filter map divisions" />
+                <input id="map-search-input" type="text" placeholder="Filter 8 divisions..." aria-label="Filter map divisions" />
               </div>
               <div class="filter-pills" role="group" aria-label="Filter by burden tier">
-                <button class="filter-pill active" data-map-filter="All">All Tiers</button>
-                <button class="filter-pill" data-map-filter="Very High">Very High</button>
-                <button class="filter-pill" data-map-filter="High">High</button>
-                <button class="filter-pill" data-map-filter="Moderate">Moderate</button>
-                <button class="filter-pill" data-map-filter="Low">Low</button>
+                <button type="button" class="filter-pill active" data-map-filter="All">All Tiers</button>
+                <button type="button" class="filter-pill" data-map-filter="Very High">▲ Very High</button>
+                <button type="button" class="filter-pill" data-map-filter="High">◆ High</button>
+                <button type="button" class="filter-pill" data-map-filter="Moderate">● Moderate</button>
+                <button type="button" class="filter-pill" data-map-filter="Low">✓ Low</button>
               </div>
             </div>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:500;cursor:pointer;">
-                <input id="map-toggle-reports" type="checkbox" checked style="accent-color:var(--blue);" />
-                Show Citizen Pins
+            <div class="map-toolbar-right">
+              <label class="map-pin-toggle">
+                <input id="map-toggle-reports" type="checkbox" checked />
+                <span>Show Citizen Pins</span>
               </label>
-              <button id="map-reset-btn" class="btn btn-ghost btn-sm">Reset View</button>
-              <span id="map-visible-count" class="card-sub"></span>
+              <button id="map-reset-btn" type="button" class="btn btn-ghost btn-sm">Reset View</button>
             </div>
           </div>
 
           <div class="map-layout">
-            <div>
+            <div class="map-canvas-col">
               <div id="full-map"></div>
               <div class="map-legend" aria-label="Map Risk Legend">
-                <span class="legend-item"><i class="legend-dot" style="background:#DC2626;"></i>▲ Very High Burden</span>
-                <span class="legend-item"><i class="legend-dot" style="background:#EA580C;"></i>◆ High Burden</span>
-                <span class="legend-item"><i class="legend-dot" style="background:#D97706;"></i>● Moderate Burden</span>
-                <span class="legend-item"><i class="legend-dot" style="background:#16A34A;"></i>✓ Low Burden</span>
-                <span class="legend-item"><i class="legend-dot" style="background:#2563EB;"></i>Citizen Report Pin (SQLite)</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#DC2626;"></i>▲ Very High</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#EA580C;"></i>◆ High</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#D97706;"></i>● Moderate</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#16A34A;"></i>✓ Low</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#94A3B8;"></i>— Unavailable</span>
+                <span class="legend-item"><i class="legend-dot" style="background:#2563EB;"></i>Citizen Report Pin</span>
               </div>
             </div>
 
-            <div class="card" style="background:var(--surface-subtle);" id="map-selected-panel">
+            <aside class="card map-inspector-card" id="map-selected-panel" aria-live="polite">
               <p class="card-sub">Click any Bangladesh division polygon on the map to inspect verified 2026 YTD statistics.</p>
-            </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -586,41 +672,34 @@
         <div class="page-header">
           <div>
             <h1>AI Risk Analysis &amp; ML Readiness Audit</h1>
-            <p>Transparent chronological model evaluation distinguishing real offline benchmarks from disabled sub-national forecasts.</p>
+            <p>Scientific workspace separating safety-gated live operational readiness from retrospective chronological model benchmarks.</p>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <div class="filter-pills" role="group" aria-label="Benchmark scope">
-              <button class="filter-pill active" data-ml-scope="division">1-Wk Division (2022–2024)</button>
-              <button class="filter-pill" data-ml-scope="national">1-Wk National (2023–2025)</button>
-              <button class="filter-pill" data-ml-scope="ew_2w">2-Wk Ahead</button>
-              <button class="filter-pill" data-ml-scope="ew_3w">3-Wk Ahead</button>
-              <button class="filter-pill" data-ml-scope="ew_4w">4-Wk Ahead</button>
-            </div>
-            <span class="demo-chip chip-info">Chronological Split · No Leakage</span>
-          </div>
+          <span class="demo-chip chip-info">Chronological Split · No Leakage</span>
         </div>
 
-        <!-- 1. LIVE FORECAST AVAILABILITY (SAFETY-GATED) -->
-        <div class="card" style="margin-bottom:18px;">
+        <!-- BAND 1: LIVE FORECAST AVAILABILITY (SAFETY-GATED) -->
+        <div class="card ai-band-card" style="margin-bottom:18px;">
           <div class="card-head">
             <div>
-              <h2 class="card-title">1. Live Forecast Availability &amp; Safety Gates</h2>
-              <p class="card-sub">Live predictions remain disabled unless all 6 data, freshness, weather, and calibration gates pass</p>
+              <h2 class="card-title">1. Operational Live Forecast Availability &amp; Safety Gates</h2>
+              <p class="card-sub">Live forward predictions stay disabled until all six data, freshness, weather, and calibration gates pass.</p>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="live-forecast-division" aria-label="Select division for readiness check" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:0.82rem;font-weight:600;"></select>
-              <select id="live-forecast-horizon" aria-label="Select forecast horizon" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-size:0.82rem;font-weight:600;">
+            <div class="ai-gate-controls">
+              <select id="live-forecast-division" aria-label="Select division for readiness check" class="ai-select"></select>
+              <select id="live-forecast-horizon" aria-label="Select forecast horizon" class="ai-select">
                 <option value="2">2-Week Horizon</option>
                 <option value="3">3-Week Horizon</option>
                 <option value="4">4-Week Horizon</option>
               </select>
-              <button id="check-live-forecast-btn" class="btn btn-blue btn-sm">Check Live Forecast</button>
+              <button id="check-live-forecast-btn" type="button" class="btn btn-blue btn-sm">Check Live Forecast</button>
             </div>
           </div>
-          <div id="live-forecast-status-box" class="factor-chip-list" style="margin-bottom:12px;"></div>
-          <details style="border-top:1px solid var(--border);padding-top:12px;">
-            <summary style="cursor:pointer;font-size:0.84rem;font-weight:600;color:var(--navy);">Administrator Weekly CSV Ingestion (Authentication Required)</summary>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px;">
+
+          <div id="live-forecast-status-box" aria-live="polite" style="margin-bottom:14px;"></div>
+
+          <details class="admin-ingestion-details">
+            <summary>Administrator Weekly CSV Ingestion (Authentication Required)</summary>
+            <div class="admin-ingestion-grid">
               <form id="admin-login-form" class="form-grid" style="gap:10px;">
                 <div class="field"><label for="admin-username">Admin Username</label><input id="admin-username" type="text" placeholder="admin" required /></div>
                 <div class="field"><label for="admin-password">Admin Password</label><input id="admin-password" type="password" placeholder="Set via DENGUEGUARD_ADMIN_PASSWORD" required /></div>
@@ -637,58 +716,69 @@
           </details>
         </div>
 
-        <!-- 2. OFFLINE RESEARCH RESULTS -->
-        <div class="card" style="margin-bottom:18px;">
-          <div class="card-head">
+        <div class="ai-band-divider" role="separator">
+          <span>Offline Retrospective Research &amp; Chronological Benchmarks (Not Live Predictions)</span>
+        </div>
+
+        <!-- BAND 2: OFFLINE RESEARCH RESULTS & COMPARISON -->
+        <div class="card ai-scope-bar" style="margin-bottom:18px;">
+          <div class="ai-scope-head">
             <div>
-              <h2 class="card-title">2. Offline Research Results &amp; Sub-National Readiness</h2>
-              <p class="card-sub">Strict verification guardrails preventing fabricated district or live 2026 predictions</p>
+              <h2 class="card-title">2. Offline Research Scope &amp; Geographic Readiness</h2>
+              <p class="card-sub">Select a retrospective benchmark cohort to inspect historical performance, weather contribution, and strict data guardrails.</p>
+            </div>
+            <div class="filter-pills" role="group" aria-label="Benchmark scope">
+              <button type="button" class="filter-pill active" data-ml-scope="division">1-Wk Division (2022–2024)</button>
+              <button type="button" class="filter-pill" data-ml-scope="national">1-Wk National (2023–2025)</button>
+              <button type="button" class="filter-pill" data-ml-scope="ew_2w">2-Wk Ahead</button>
+              <button type="button" class="filter-pill" data-ml-scope="ew_3w">3-Wk Ahead</button>
+              <button type="button" class="filter-pill" data-ml-scope="ew_4w">4-Wk Ahead</button>
             </div>
           </div>
-          <div id="ml-geo-limitations" class="factor-chip-list"></div>
+          <div id="ml-geo-limitations" class="ai-readiness-grid"></div>
         </div>
 
         <div id="ml-kpi-row" class="kpi-grid" style="margin-bottom:18px;"></div>
 
-        <div class="grid-1-2">
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Chronological Model Comparison</h2>
-                <p id="ml-national-summary" class="card-sub">Loading evaluation benchmark...</p>
-              </div>
+        <div class="card ai-comparison-card" style="margin-bottom:18px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Chronological Model Comparison</h2>
+              <p id="ml-national-summary" class="card-sub">Loading evaluation benchmark...</p>
             </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Model</th>
-                    <th>Accuracy</th>
-                    <th>Macro F1</th>
-                    <th>Balanced Acc / PR-AUC</th>
-                    <th>Precision</th>
-                    <th>Recall</th>
-                    <th>Confusion Matrix</th>
-                  </tr>
-                </thead>
-                <tbody id="ml-metrics-body"></tbody>
-              </table>
-            </div>
+            <span class="demo-chip">Strict Time-Ordered Holdout</span>
           </div>
+          <div class="table-wrap">
+            <table class="data-table ai-comparison-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Accuracy</th>
+                  <th>Macro F1</th>
+                  <th>Balanced Acc / PR-AUC</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>Confusion Matrix</th>
+                </tr>
+              </thead>
+              <tbody id="ml-metrics-body"></tbody>
+            </table>
+          </div>
+        </div>
 
+        <!-- BAND 3: EXPLAINABILITY & PROBABILITY CALIBRATION -->
+        <div class="grid-2">
           <div class="card">
             <div class="card-head">
               <div>
                 <h2 class="card-title">Explainability: Feature Importances</h2>
                 <p id="ml-explain-subtitle" class="card-sub">Random Forest Gini importance across lagged cases &amp; NASA POWER weather</p>
               </div>
+              <span class="demo-chip chip-info">Model Drivers</span>
             </div>
-            <div style="height:260px;"><canvas id="chart-ai-factors"></canvas></div>
+            <div class="chart-wrap" style="height:270px;"><canvas id="chart-ai-factors"></canvas></div>
           </div>
-        </div>
 
-        <!-- 3. VALIDATED MODEL PERFORMANCE & CALIBRATION -->
-        <div class="grid-1-2">
           <div class="card">
             <div class="card-head">
               <div>
@@ -697,28 +787,29 @@
               </div>
               <span class="demo-chip chip-teal">Brier &amp; ECE</span>
             </div>
-            <div style="height:270px;"><canvas id="chart-calibration-curve"></canvas></div>
+            <div class="chart-wrap" style="height:270px;"><canvas id="chart-calibration-curve"></canvas></div>
           </div>
+        </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Serialized Joblib Artifacts &amp; Brier Scores</h2>
-                <p class="card-sub">Reproducible model bundles with schema &amp; calibration metadata</p>
-              </div>
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Serialized Joblib Artifacts &amp; Brier Scores</h2>
+              <p class="card-sub">Reproducible model bundles packaged with training bounds, required feature schemas, and calibration metadata.</p>
             </div>
-            <div id="calibration-artifacts-list" class="factor-chip-list"></div>
+            <span class="demo-chip chip-teal">3 Forecast Horizons</span>
           </div>
+          <div id="calibration-artifacts-list" class="ai-artifacts-grid"></div>
         </div>
 
         <div class="card">
           <div class="card-head">
             <div>
               <h2 class="card-title">Documented Model Limitations &amp; Data Sources</h2>
-              <p class="card-sub">Essential scientific constraints for judges and public health analysts</p>
+              <p class="card-sub">Essential scientific boundaries and secondary-data constraints for public health review.</p>
             </div>
           </div>
-          <div id="ml-limitations-list" class="factor-chip-list"></div>
+          <div id="ml-limitations-list" class="ai-limitations-grid"></div>
         </div>
       </section>
 
@@ -729,9 +820,9 @@
             <h1>Weather Intelligence (NASA POWER API)</h1>
             <p id="weather-location-label">Loading daily meteorological observations...</p>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="weather-location-select" aria-label="Select division for weather" style="padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:0.84rem;"></select>
-            <button id="weather-refresh-btn" class="btn btn-ghost btn-sm">
+          <div class="weather-controls-group">
+            <select id="weather-location-select" aria-label="Select division for weather" class="ai-select"></select>
+            <button id="weather-refresh-btn" type="button" class="btn btn-ghost btn-sm">
               <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
               Refresh
             </button>
@@ -739,23 +830,32 @@
           </div>
         </div>
 
-        <div id="weather-status-banner" class="hidden" style="margin-bottom:16px;"></div>
+        <div id="weather-status-banner" class="hidden" aria-live="polite" style="margin-bottom:16px;"></div>
 
         <div class="grid-3">
-          <div class="kpi-card">
-            <div class="kpi-top"><span>Latest Mean Temp (T2M)</span><i data-lucide="thermometer" style="color:var(--critical);width:16px;height:16px;"></i></div>
-            <div class="kpi-val" id="weather-kpi-temp">—</div>
-            <div class="kpi-foot">NASA POWER 2-meter air temperature</div>
+          <div class="kpi-card kpi-accent-critical">
+            <div class="kpi-top">
+              <span>Latest Mean Temp (T2M)</span>
+              <span class="icon-box icon-danger" style="width:30px;height:30px;margin:0;"><i data-lucide="thermometer" style="width:15px;height:15px;"></i></span>
+            </div>
+            <div class="kpi-val tabular-nums" id="weather-kpi-temp">—</div>
+            <div class="kpi-foot" id="weather-kpi-temp-foot">NASA POWER 2-meter air temperature</div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span>Latest Humidity (RH2M)</span><i data-lucide="droplets" style="color:var(--teal);width:16px;height:16px;"></i></div>
-            <div class="kpi-val" id="weather-kpi-humidity">—</div>
-            <div class="kpi-foot">Relative humidity at 2 meters</div>
+          <div class="kpi-card kpi-accent-teal">
+            <div class="kpi-top">
+              <span>Latest Humidity (RH2M)</span>
+              <span class="icon-box icon-teal" style="width:30px;height:30px;margin:0;"><i data-lucide="droplets" style="width:15px;height:15px;"></i></span>
+            </div>
+            <div class="kpi-val tabular-nums" id="weather-kpi-humidity">—</div>
+            <div class="kpi-foot" id="weather-kpi-hum-foot">Relative humidity at 2 meters</div>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span>14-Day Rainfall Total</span><i data-lucide="cloud-rain" style="color:var(--blue);width:16px;height:16px;"></i></div>
-            <div class="kpi-val" id="weather-kpi-rain">—</div>
-            <div class="kpi-foot">PRECTOTCORR precipitation accumulation</div>
+          <div class="kpi-card kpi-accent-blue">
+            <div class="kpi-top">
+              <span>14-Day Rainfall Total</span>
+              <span class="icon-box icon-blue" style="width:30px;height:30px;margin:0;"><i data-lucide="cloud-rain" style="width:15px;height:15px;"></i></span>
+            </div>
+            <div class="kpi-val tabular-nums" id="weather-kpi-rain">—</div>
+            <div class="kpi-foot" id="weather-kpi-rain-foot">PRECTOTCORR precipitation accumulation</div>
           </div>
         </div>
 
@@ -764,8 +864,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Daily Mean Temperature &amp; Humidity</h2>
-                <p class="card-sub">Valid processed days from NASA POWER (last 30 days)</p>
+                <p class="card-sub">Dual-axis comparison across valid processed NASA POWER days</p>
               </div>
+              <span class="demo-chip chip-info">T2M · RH2M</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-weather-trends"></canvas></div>
           </div>
@@ -774,8 +875,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Daily Min / Mean / Max Temperature</h2>
-                <p class="card-sub">Thermal range (°C) from NASA POWER</p>
+                <p class="card-sub">Thermal amplitude (°C) observed at 2 meters</p>
               </div>
+              <span class="demo-chip">°C Range</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-temp-risk"></canvas></div>
           </div>
@@ -786,8 +888,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Daily Rainfall (PRECTOTCORR)</h2>
-                <p class="card-sub">Daily precipitation (mm)</p>
+                <p class="card-sub">Daily bias-corrected precipitation accumulation (mm)</p>
               </div>
+              <span class="demo-chip chip-info">Rainfall (mm)</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-rainfall"></canvas></div>
           </div>
@@ -796,8 +899,9 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Daily Relative Humidity (RH2M)</h2>
-                <p class="card-sub">Observed daily percentage (%)</p>
+                <p class="card-sub">Observed daily moisture levels supporting vector survival (%)</p>
               </div>
+              <span class="demo-chip chip-teal">Humidity (%)</span>
             </div>
             <div class="chart-wrap"><canvas id="chart-humidity"></canvas></div>
           </div>
@@ -809,9 +913,12 @@
         <div class="page-header">
           <div>
             <h1>Citizen Breeding-Site Reporting</h1>
-            <p>Submit community mosquito breeding hazards into the Flask + SQLite database with moderation status tracking.</p>
+            <p>Submit community mosquito breeding hazards into the surveillance database with server validation and status tracking.</p>
           </div>
-          <span class="demo-chip chip-teal">SQLite Persisted</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="reports-count-badge" class="demo-chip chip-info">Loading...</span>
+            <span class="demo-chip chip-teal">Persisted Database</span>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -819,7 +926,7 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Report a Potential Breeding Site</h2>
-                <p class="card-sub">Server-validated and saved to <code>data/dengueguard.db</code></p>
+                <p class="card-sub">Validated on submission and saved in the <code>citizen_reports</code> table</p>
               </div>
             </div>
 
@@ -829,36 +936,58 @@
             <form id="citizen-report-form" class="form-grid">
               <div class="field">
                 <label for="report-name">Reporter Name (Optional)</label>
-                <input id="report-name" type="text" placeholder="e.g., Nusrat Jahan (defaults to Anonymous Citizen)" />
+                <input id="report-name" type="text" maxlength="80" placeholder="e.g., First name or Anonymous Citizen" />
+                <span class="field-hint">Privacy notice: Leave blank or use a display name only — do not enter full legal names, phone numbers, or personal details.</span>
               </div>
+
+              <div class="form-row-2">
+                <div class="field">
+                  <label for="report-district">Bangladesh Division</label>
+                  <select id="report-district" required></select>
+                </div>
+                <div class="field">
+                  <label for="report-category">Breeding Site Category</label>
+                  <select id="report-category" required>
+                    <option value="Stagnant Water">Stagnant Water</option>
+                    <option value="Clogged Drain">Clogged Drain</option>
+                    <option value="Construction Site">Construction Site</option>
+                    <option value="Rooftop Container">Rooftop Container</option>
+                    <option value="Discarded Tires">Discarded Tires</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
               <div class="field">
-                <label for="report-district">Bangladesh Division</label>
-                <select id="report-district" required></select>
+                <div class="field-label-row">
+                  <label for="report-address">Public Landmark / Road Name</label>
+                  <span id="report-address-count" class="field-counter tabular-nums">0 / 180</span>
+                </div>
+                <input id="report-address" type="text" maxlength="180" placeholder="e.g., Mirpur-10 Road 4, beside drain culvert" required minlength="3" />
+                <span class="field-hint">Use nearby road names or public landmarks only (min 3 chars) — avoid exact private house or apartment numbers.</span>
               </div>
+
               <div class="field">
-                <label for="report-address">Specific Address / Landmark</label>
-                <input id="report-address" type="text" placeholder="e.g., Mirpur-10 Road 4, beside drain culvert" required minlength="3" />
+                <div class="field-label-row">
+                  <label for="report-desc">Hazard Description</label>
+                  <span id="report-desc-count" class="field-counter tabular-nums">0 / 600</span>
+                </div>
+                <textarea id="report-desc" rows="3" maxlength="600" placeholder="Describe stagnant water accumulation, duration, or nearby residential risk..." required minlength="5"></textarea>
+                <span class="field-hint">Minimum 5 characters explaining standing water conditions.</span>
               </div>
+
               <div class="field">
-                <label for="report-category">Breeding Site Category</label>
-                <select id="report-category" required>
-                  <option value="Stagnant Water">Stagnant Water</option>
-                  <option value="Clogged Drain">Clogged Drain</option>
-                  <option value="Construction Site">Construction Site</option>
-                  <option value="Rooftop Container">Rooftop Container</option>
-                  <option value="Discarded Tires">Discarded Tires</option>
-                  <option value="Other">Other</option>
-                </select>
+                <label for="report-photo">Photo Evidence (Optional, PNG / JPEG / WebP / GIF &lt;= 1.5 MB)</label>
+                <div class="photo-upload-box">
+                  <input id="report-photo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+                  <div id="report-photo-meta" class="photo-meta-row hidden">
+                    <span id="report-photo-filename" class="card-sub"></span>
+                    <button id="report-photo-clear" type="button" class="btn btn-ghost btn-sm">Remove Photo</button>
+                  </div>
+                  <img id="report-photo-preview" class="photo-preview hidden" alt="Selected breeding site preview" />
+                </div>
               </div>
-              <div class="field">
-                <label for="report-desc">Description</label>
-                <textarea id="report-desc" rows="3" placeholder="Describe water accumulation, duration, or nearby risk..." required minlength="5"></textarea>
-              </div>
-              <div class="field">
-                <label for="report-photo">Upload Photo Evidence (Optional, max 1.5 MB)</label>
-                <input id="report-photo" type="file" accept="image/*" />
-                <img id="report-photo-preview" class="photo-preview hidden" alt="Selected breeding site preview" />
-              </div>
+
               <button type="submit" class="btn btn-primary">
                 <i data-lucide="send" style="width:15px;height:15px;"></i>
                 Submit Report to Database
@@ -870,11 +999,22 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Submitted Community Reports</h2>
-                <p class="card-sub">Live rows from SQLite <code>citizen_reports</code> table</p>
+                <p class="card-sub">Search or filter live entries from the <code>citizen_reports</code> table</p>
               </div>
               <span class="demo-chip">Community Data</span>
             </div>
-            <div id="citizen-reports-list"></div>
+
+            <div class="reports-filter-bar">
+              <div class="search-box reports-search-field">
+                <i data-lucide="search"></i>
+                <input id="reports-search-input" type="text" placeholder="Search code, division, address..." aria-label="Search citizen reports" />
+              </div>
+              <select id="reports-status-filter" class="ai-select" aria-label="Filter citizen reports by status">
+                <option value="All">All Statuses</option>
+              </select>
+            </div>
+
+            <div id="citizen-reports-list" class="reports-list-stack"></div>
           </div>
         </div>
       </section>
@@ -884,24 +1024,34 @@
         <div class="page-header">
           <div>
             <h1>Prevention &amp; Community Awareness Center</h1>
-            <p>Actionable household checklists to eliminate <em>Aedes</em> mosquito habitats and recognize clinical warning signs.</p>
+            <p>Practical household mosquito habitat elimination and educational dengue clinical warning awareness.</p>
           </div>
+          <span class="demo-chip chip-teal">Public Health Guidance</span>
         </div>
 
         <div class="grid-3">
-          <div class="card">
-            <img src="assets/images/prevention-water.svg" alt="Eliminate standing water" style="width:100%;height:105px;object-fit:contain;margin-bottom:12px;" />
-            <h3 style="font-size:0.98rem;margin-bottom:6px;">Eliminate Standing Water</h3>
+          <div class="card prevention-edu-card">
+            <div class="prevention-svg-well">
+              <img src="assets/images/prevention-water.svg" alt="Eliminate standing water" />
+            </div>
+            <span class="demo-chip chip-info">Vector Habitat</span>
+            <h3>Eliminate Standing Water</h3>
             <p class="card-sub"><em>Aedes</em> mosquitoes breed in clean stagnant water inside flowerpots, AC trays, and buckets. Empty and scrub containers every 3 days.</p>
           </div>
-          <div class="card">
-            <img src="assets/images/prevention-home.svg" alt="Protect your home" style="width:100%;height:105px;object-fit:contain;margin-bottom:12px;" />
-            <h3 style="font-size:0.98rem;margin-bottom:6px;">Household Protection</h3>
+          <div class="card prevention-edu-card">
+            <div class="prevention-svg-well">
+              <img src="assets/images/prevention-home.svg" alt="Protect your home" />
+            </div>
+            <span class="demo-chip chip-teal">Home Protection</span>
+            <h3>Household Protection</h3>
             <p class="card-sub">Install window screens, sleep under mosquito nets during daytime naps, wear long sleeves, and seal rooftop tanks tightly.</p>
           </div>
-          <div class="card">
-            <img src="assets/images/symptoms-care.svg" alt="Recognize symptoms early" style="width:100%;height:105px;object-fit:contain;margin-bottom:12px;" />
-            <h3 style="font-size:0.98rem;margin-bottom:6px;">Early Testing &amp; Care</h3>
+          <div class="card prevention-edu-card">
+            <div class="prevention-svg-well">
+              <img src="assets/images/symptoms-care.svg" alt="Recognize symptoms early" />
+            </div>
+            <span class="demo-chip">Early Care</span>
+            <h3>Early Testing &amp; Care</h3>
             <p class="card-sub">Seek qualified medical consultation if fever persists beyond 24–48 hours. Avoid self-medicating with NSAIDs/aspirin without doctor guidance.</p>
           </div>
         </div>
@@ -913,36 +1063,44 @@
                 <h2 class="card-title">Interactive Weekly Cleaning Checklist</h2>
                 <p id="checklist-progress-text" class="card-sub">0 of 6 completed</p>
               </div>
+              <button id="checklist-reset-btn" type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardDashboard.resetChecklist()">Reset</button>
             </div>
-            <div class="score-meter" style="margin-bottom:14px;">
+            <div class="score-meter" style="margin-bottom:10px;">
               <div id="checklist-progress-bar" class="score-meter-fill" style="width:0%;background:var(--low);"></div>
             </div>
+            <p class="checklist-storage-note">
+              <i data-lucide="info" style="width:13px;height:13px;"></i>
+              Saved only in this browser via <code>localStorage</code>; checklist ticks are not transmitted to the server.
+            </p>
             <div id="prevention-checklist-list"></div>
           </div>
 
-          <div class="card">
+          <div class="card clinical-guidance-card">
             <div class="card-head">
               <div>
                 <h2 class="card-title">Symptoms &amp; When to Seek Medical Attention</h2>
-                <p class="card-sub">Educational health awareness reference</p>
+                <p class="card-sub">General educational reference — not a substitute for clinical diagnosis</p>
               </div>
+              <span class="demo-chip">Educational Reference</span>
             </div>
             <div class="symptom-grid" style="margin-bottom:14px;">
               <div class="symptom-box">
+                <span class="clinical-kicker">General Awareness</span>
                 <strong>Common Early Symptoms</strong>
                 <p class="card-sub" style="margin-top:4px;">Sudden high fever, pain behind the eyes, severe headache, muscle/joint aches, nausea, and skin rash.</p>
               </div>
               <div class="symptom-box">
-                <strong>Supportive Home Steps</strong>
+                <span class="clinical-kicker">Supportive Steps</span>
+                <strong>Consult a Clinician Early</strong>
                 <p class="card-sub" style="margin-top:4px;">Rest, maintain oral hydration (ORS/fluids), track fever, and consult a physician for NS1/CBC testing.</p>
               </div>
             </div>
-            <div class="emergency-box">
-              <strong style="color:#B91C1C;display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:0.88rem;">
+            <div class="emergency-box" role="region" aria-label="Urgent hospital care warning signs">
+              <strong class="emergency-heading">
                 <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
                 Urgent Warning Signs — Seek Immediate Hospital Care
               </strong>
-              <p style="font-size:0.84rem;color:#7F1D1D;">
+              <p class="emergency-copy">
                 Severe abdominal pain, persistent vomiting, bleeding gums or nose, blood in vomit/stool, rapid breathing, cold/clammy skin, or extreme drowsiness/restlessness.
               </p>
             </div>
@@ -955,23 +1113,26 @@
         <div class="page-header">
           <div>
             <h1>Early Warning &amp; Community Advisories</h1>
-            <p>Refined severity advisories with complete provenance metadata distinguishing observed burden from community reports.</p>
+            <p>Public health advisories with explicit severity levels, immediate recommended actions, and expandable provenance.</p>
           </div>
-          <span class="demo-chip">Rule-Based · Source-Labeled</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="alerts-summary-count" class="demo-chip chip-info">Loading...</span>
+            <span class="demo-chip">Rule-Based · Source-Labeled</span>
+          </div>
         </div>
 
-        <div class="card" style="margin-bottom:16px;padding:14px 18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div class="card alerts-toolbar-card" style="margin-bottom:16px;">
+          <div class="alerts-toolbar-inner">
             <div class="filter-pills" role="group" aria-label="Filter advisories by type">
-              <button class="filter-pill active" data-alert-filter="All">All Advisories</button>
-              <button class="filter-pill" data-alert-filter="Observed Burden Advisory">Official Surveillance Snapshot</button>
-              <button class="filter-pill" data-alert-filter="Community Report">Community Reports</button>
+              <button type="button" class="filter-pill active" data-alert-filter="All">All Advisories</button>
+              <button type="button" class="filter-pill" data-alert-filter="Observed Burden Advisory">Official Surveillance Snapshot</button>
+              <button type="button" class="filter-pill" data-alert-filter="Community Report">Community Reports</button>
             </div>
-            <span class="card-sub">ML future risk alerts: Disabled (sub-national data gap)</span>
+            <span class="card-sub">Live ML future risk alerts: Disabled until verified weekly feed passes all 6 safety gates.</span>
           </div>
         </div>
 
-        <div id="alerts-list-container"></div>
+        <div id="alerts-list-container" class="advisories-stack"></div>
       </section>
     </div>
   </div>
@@ -982,7 +1143,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <div>
           <h2 id="system-modal-title" style="font-size:1.1rem;">System &amp; API Health Status</h2>
-          <p class="card-sub">Live diagnostic check against Python Flask + SQLite</p>
+          <p class="card-sub">Live diagnostic check against Flask API &amp; backend services</p>
         </div>
         <button class="icon-btn" onclick="window.DengueGuardApp.closeSystemModal()" aria-label="Close modal">
           <i data-lucide="x" style="width:16px;height:16px;"></i>

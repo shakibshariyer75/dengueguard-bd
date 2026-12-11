@@ -172,7 +172,7 @@ window.DengueGuardMap = (() => {
                 • Admitted Cases: <strong>${Number(divRecord.dengue_cases_cumulative).toLocaleString()}</strong><br/>
                 • Deaths: <strong>${divRecord.dengue_deaths_cumulative}</strong> (CFR: ${divRecord.cfr_pct}%)<br/>
                 • Incidence: <strong>${divRecord.incidence_per_100k}</strong> / 100k<br/>
-                • Citizen Reports (SQLite): <strong>${p.community_reports_count ?? 0}</strong>
+                • Citizen Reports (DB): <strong>${p.community_reports_count ?? 0}</strong>
               </div>
               <button
                 onclick="window.DengueGuardApp.openWeatherForDistrict('${divRecord.division_id}')"
@@ -218,6 +218,21 @@ window.DengueGuardMap = (() => {
       const first = filteredDivs[0];
       const repCount = reports.filter((r) => r.division === first.division).length;
       updateMapSideCard(first, repCount);
+    } else {
+      const panel = document.getElementById("map-selected-panel");
+      if (panel) {
+        const searchLabel = currentSearch.trim() ? ` matching "${escapeHtml(currentSearch.trim())}"` : "";
+        const tierLabel = currentFilter === "All" ? "all tiers" : `${escapeHtml(currentFilter)} tier`;
+        panel.innerHTML = `
+          <div class="empty-state-box">
+            <strong>No divisions match the active filter</strong>
+            <span class="card-sub">Zero ADM1 divisions matched ${tierLabel}${searchLabel}. Reset filters to restore all 8 Bangladesh divisions.</span>
+            <div class="state-actions">
+              <button type="button" class="btn btn-blue btn-sm" onclick="window.DengueGuardMap.resetView()">Reset Map Filters</button>
+            </div>
+          </div>
+        `;
+      }
     }
   }
 
@@ -225,25 +240,42 @@ window.DengueGuardMap = (() => {
     const panel = document.getElementById("map-selected-panel");
     if (!panel) return;
     panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px;">
+      <div class="map-inspector-head">
         <div>
-          <h3 style="font-size:1.08rem;font-weight:700;">${escapeHtml(d.division)} Division</h3>
+          <h3 class="map-inspector-title">${escapeHtml(d.division)} Division</h3>
           <span class="card-sub">DGHS 2026 YTD (Jan 1 – Jun 3, 2026)</span>
         </div>
         <span class="risk-pill ${badgeClass(d.observed_burden_tier)}">${escapeHtml(d.observed_burden_tier)}</span>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;" class="tabular-nums">
-        <div class="factor-row" style="background:#fff;"><strong>${Number(d.dengue_cases_cumulative).toLocaleString()}</strong><br/><span class="card-sub">Admitted Cases</span></div>
-        <div class="factor-row" style="background:#fff;"><strong>${d.dengue_deaths_cumulative}</strong><br/><span class="card-sub">Reported Deaths</span></div>
-        <div class="factor-row" style="background:#fff;"><strong>${d.incidence_per_100k}</strong><br/><span class="card-sub">Cases / 100k Pop.</span></div>
-        <div class="factor-row" style="background:#fff;"><strong>${reportCount}</strong><br/><span class="card-sub">Citizen Reports (DB)</span></div>
+      <div class="map-metric-grid tabular-nums">
+        <div class="map-metric-cell">
+          <span class="map-metric-label">Admitted Cases</span>
+          <strong class="map-metric-val">${Number(d.dengue_cases_cumulative).toLocaleString()}</strong>
+        </div>
+        <div class="map-metric-cell">
+          <span class="map-metric-label">Reported Deaths</span>
+          <strong class="map-metric-val">${d.dengue_deaths_cumulative}</strong>
+        </div>
+        <div class="map-metric-cell">
+          <span class="map-metric-label">Case Fatality (CFR)</span>
+          <strong class="map-metric-val">${d.cfr_pct}%</strong>
+        </div>
+        <div class="map-metric-cell">
+          <span class="map-metric-label">Incidence / 100k</span>
+          <strong class="map-metric-val">${d.incidence_per_100k}</strong>
+        </div>
       </div>
-      <div style="padding:10px 12px;border-radius:8px;background:#fff;border:1px solid var(--border);font-size:0.79rem;color:var(--muted);margin-bottom:14px;">
+      <div class="map-submeta-row tabular-nums">
+        <span><strong>BBS 2022 Pop:</strong> ${Number(d.population || 0).toLocaleString()}</span>
+        <span><strong>Citizen Reports:</strong> ${reportCount}</span>
+      </div>
+      <div class="map-granularity-note">
         <strong>Geographic Granularity:</strong> Division-level (ADM1) only. District-level (ADM2) historical series is unavailable in the verified DGHS dataset.
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-blue btn-sm" onclick="window.DengueGuardApp.openWeatherForDistrict('${d.division_id}')">NASA Weather</button>
-        <button class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('reports')">Report Hazard</button>
+      <div class="map-inspector-actions">
+        <button type="button" class="btn btn-blue btn-sm" onclick="window.DengueGuardApp.openWeatherForDistrict('${d.division_id}')">Inspect Weather</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.openAiForDistrict('${d.division_id}')">Forecast Readiness</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="window.DengueGuardApp.navigateTo('reports')">Report Hazard</button>
       </div>
     `;
   }
