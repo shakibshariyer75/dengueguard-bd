@@ -1,0 +1,257 @@
+{
+  "generated_at": "2026-12-10T16:21:05Z",
+  "task1_historical_coverage_2019_2025": {
+    "2019": "National annual total only (101,354 cases). No verified daily/weekly/monthly or division/district CSV in workspace.",
+    "2020": "National annual total (1,405 cases). Monthly division Excel file exists in secondary Mendeley Dataset B (not ingested in primary CSV pipeline).",
+    "2021": "National annual total (28,429 cases).",
+    "2022": "National annual total (62,382) + Secondary daily division series (8 divisions x 365 days = 2,920 rows; sums to 62,124, -0.41% vs DGHS reference).",
+    "2023": "National annual/monthly/weekly (DGHS HEOC) + Secondary daily division series (8 divisions x 365 days = 2,920 rows; sums to 321,209 vs 321,179 reference).",
+    "2024": "National annual/monthly/weekly (DGHS HEOC) + Secondary daily division series (8 divisions x 366 leap days = 2,928 rows; sums to 101,375 vs 101,214 reference).",
+    "2025": "National annual/monthly/weekly (DGHS HEOC). No verified daily division-level CSV in Dataset A for 2025.",
+    "2026_ytd": "National daily (Jan 1 \u2013 Jun 3) + 8-Division cumulative & weekly W01\u2013W22 (DGHS HEOC).",
+    "district_adm2_coverage": "0 historical district-level time series rows available. All spatial views & modeling are strictly restricted to Division (ADM1) or National level."
+  },
+  "task2_weather_alignment": {
+    "source": "NASA POWER Daily API (MERRA-2 / Satellite Reanalysis)",
+    "parameters_verified": [
+      "T2M (\u00b0C)",
+      "T2M_MAX (\u00b0C)",
+      "T2M_MIN (\u00b0C)",
+      "PRECTOTCORR (mm/day)",
+      "RH2M (%)"
+    ],
+    "division_coordinates_used": [
+      {
+        "division": "Dhaka",
+        "lat": 23.8103,
+        "lon": 90.4125
+      },
+      {
+        "division": "Chattogram",
+        "lat": 22.3569,
+        "lon": 91.7832
+      },
+      {
+        "division": "Rajshahi",
+        "lat": 24.3745,
+        "lon": 88.6042
+      },
+      {
+        "division": "Khulna",
+        "lat": 22.8456,
+        "lon": 89.5403
+      },
+      {
+        "division": "Barishal",
+        "lat": 22.701,
+        "lon": 90.3535
+      },
+      {
+        "division": "Sylhet",
+        "lat": 24.8949,
+        "lon": 91.8687
+      },
+      {
+        "division": "Rangpur",
+        "lat": 25.7439,
+        "lon": 89.2752
+      },
+      {
+        "division": "Mymensingh",
+        "lat": 24.7471,
+        "lon": 90.4203
+      }
+    ],
+    "historical_window_rows": 8768,
+    "nasa_sentinel_minus999_count": 0,
+    "missing_weather_cells": 0,
+    "duplicate_division_dates": 0,
+    "aligned_division_day_rows_2022_2024": 8768,
+    "alignment_rate_pct": 100.0
+  },
+  "task3_data_quality_checks": {
+    "dghs_heoc_anomalies": {
+      "annual_missing_cells": 0,
+      "monthly_jan_2025_low_count_flag": 6,
+      "weekly_2025_extra_weeks_gt_52": [
+        {
+          "year": 2025,
+          "week": "W53",
+          "dengue_cases": 1507
+        },
+        {
+          "year": 2025,
+          "week": "W54",
+          "dengue_cases": 851
+        },
+        {
+          "year": 2025,
+          "week": "W55",
+          "dengue_cases": 413
+        }
+      ],
+      "daily_2026_invalid_dates": 0,
+      "daily_2026_missing_calendar_days": [],
+      "division_2026_typo_rows": [
+        {
+          "year": 2026,
+          "division": "Raishahi",
+          "dengue_cases_cumulative": 3,
+          "dengue_deaths_cumulative": 0
+        }
+      ],
+      "weekly_division_2026_spelling_variants": [
+        "Barisal",
+        "Chattogram",
+        "Dhaka",
+        "Khulna",
+        "Mymensingh",
+        "Rajshahi",
+        "Rangpur",
+        "Sylhet"
+      ]
+    },
+    "secondary_mendeley_a_2022_2024": {
+      "source": "Mendeley Dataset A (Naher, DOI: 10.17632/z5mvwrfgsz.1, CC BY 4.0) \u2014 Secondary transcription of DGHS daily press releases",
+      "total_clean_rows": 8768,
+      "missing_date_gaps_per_division": {
+        "Dhaka": 0,
+        "Chattogram": 0,
+        "Rajshahi": 0,
+        "Khulna": 0,
+        "Barishal": 0,
+        "Sylhet": 0,
+        "Rangpur": 0,
+        "Mymensingh": 0
+      },
+      "file_audits": {
+        "Barisal.csv": {
+          "canonical_division": "Barishal",
+          "raw_case_column": "effected-Barishal",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Chittagong.csv": {
+          "canonical_division": "Chattogram",
+          "raw_case_column": "effected-chittagong",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Dhaka.csv": {
+          "canonical_division": "Dhaka",
+          "raw_case_column": "effected",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "khulna.csv": {
+          "canonical_division": "Khulna",
+          "raw_case_column": "effected-khulna",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Mymensingh.csv": {
+          "canonical_division": "Mymensingh",
+          "raw_case_column": "effected-Mymensingh",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Rajshahi.csv": {
+          "canonical_division": "Rajshahi",
+          "raw_case_column": "effected-Rajhshahi",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Rangpur.csv": {
+          "canonical_division": "Rangpur",
+          "raw_case_column": "effected-Rangpur",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        },
+        "Sylhet.csv": {
+          "canonical_division": "Sylhet",
+          "raw_case_column": "effected-Syllhet",
+          "raw_rows": 1096,
+          "invalid_dates": 0,
+          "missing_cases": 0,
+          "negative_cases": 0,
+          "duplicate_dates": 0,
+          "min_date": "2022-01-01",
+          "max_date": "2024-12-31"
+        }
+      }
+    },
+    "geojson_adm1_raw_names": [
+      "Chittagong",
+      "Dhaka",
+      "Mymensingh",
+      "Rajshani",
+      "Rangpur",
+      "Sylhet",
+      "Khulna",
+      "Barisal"
+    ],
+    "inconsistent_geographic_names_found": [
+      "DGHS division_2026: 'Raishahi' typo (3 cases) alongside 'Rajshahi'",
+      "DGHS weekly_division_2026: 'Barisal' vs 'Barishal'",
+      "geoBoundaries ADM1 GeoJSON: 'Chittagong', 'Barisal', and typo 'Rajshani'",
+      "Mendeley Dataset A column names: 'effected-chittagong', 'effected-Rajhshahi', 'effected-Syllhet'"
+    ],
+    "outliers_check": {
+      "dghs_weekly_national_2023_2025": {
+        "min": 0.0,
+        "median": 754.0,
+        "max": 20244.0,
+        "extreme_upper_threshold_3x_iqr": 16509.5,
+        "extreme_high_count": 7
+      },
+      "mendeley_division_daily_2022_2024": {
+        "min": 0.0,
+        "median": 1.0,
+        "max": 1703.0,
+        "extreme_upper_threshold_3x_iqr": 104.0,
+        "extreme_high_count": 1054
+      }
+    },
+    "data_leakage_risks_identified": [
+      "Random train/test shuffling on weekly or daily dengue counts causes severe temporal autocorrelation leakage (neighboring weeks share identical epidemic waves).",
+      "Computing outbreak quantile thresholds or StandardScaler across the full dataset before splitting leaks future 2024/2025 epidemic scale into training.",
+      "Mendeley Dataset A bundles same-day weather columns alongside cases; forecasting must use strictly lagged weather and past-only case features computed per division.",
+      "DGHS daily press releases cover the 24h ending 08:00 Asia/Dhaka on report date; real-time deployment must respect reporting lag."
+    ]
+  }
+}

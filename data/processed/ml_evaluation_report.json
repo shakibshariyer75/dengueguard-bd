@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-12-10T16:21:45Z",
+  "district_level_ml": {
+    "supported": false,
+    "available_rows": 0,
+    "reason": "No verified 64-district historical time-series is present in data/raw/. District-level predictions remain strictly disabled."
+  },
+  "division_official_2026_only_status": {
+    "supported_for_live_forecasting": false,
+    "available_rows": 176,
+    "date_coverage": "2026 W01\u2013W22 only (22 off-peak weeks across 8 divisions)",
+    "reason": "Official DGHS division weekly snapshot covers only Jan\u2013Jun 2026, which is insufficient for live 2026 outbreak deployment. Division ML evaluation below uses the aligned 2022\u20132024 secondary press-release transcription solely as an offline chronological benchmark."
+  },
+  "division_weekly_experiment": {
+    "supported": true,
+    "scope": "Division-level (8 ADM1 divisions) weekly chronological experiment (Secondary DGHS Press-Release Transcription + NASA POWER)",
+    "data_source": "Mendeley Dataset A (DOI: 10.17632/z5mvwrfgsz.1, CC BY 4.0) + NASA POWER Daily API",
+    "target_definition": "Elevated Division Week (weekly_cases >= 10, derived strictly from 2022\u20132023 training median)",
+    "split_strategy": "Chronological split (Train: 2022\u20132023, Test: 2024) \u2014 grouped per division, no random shuffling",
+    "train_rows": 800,
+    "test_rows": 416,
+    "train_positive_rate": 0.5012,
+    "test_positive_rate": 0.613,
+    "features_used": [
+      "lag_1w_cases",
+      "lag_2w_cases",
+      "lag_4w_cases",
+      "rolling_4w_cases",
+      "lag_2w_temp",
+      "lag_2w_rain",
+      "lag_2w_humidity",
+      "rolling_4w_rain"
+    ],
+    "models": {
+      "most_frequent_baseline": {
+        "accuracy": 0.613,
+        "macro_f1": 0.38,
+        "weighted_f1": 0.4659,
+        "precision_elevated": 0.613,
+        "recall_elevated": 1.0,
+        "confusion_matrix": [
+          [
+            0,
+            161
+          ],
+          [
+            0,
+            255
+          ]
+        ]
+      },
+      "persistence_lag1_baseline": {
+        "accuracy": 0.9495,
+        "macro_f1": 0.9467,
+        "weighted_f1": 0.9495,
+        "precision_elevated": 0.957,
+        "recall_elevated": 0.9608,
+        "confusion_matrix": [
+          [
+            150,
+            11
+          ],
+          [
+            10,
+            245
+          ]
+        ]
+      },
+      "logistic_regression": {
+        "accuracy": 0.8005,
+        "macro_f1": 0.7996,
+        "weighted_f1": 0.8026,
+        "precision_elevated": 0.9574,
+        "recall_elevated": 0.7059,
+        "confusion_matrix": [
+          [
+            153,
+            8
+          ],
+          [
+            75,
+            180
+          ]
+        ]
+      },
+      "random_forest": {
+        "accuracy": 0.9495,
+        "macro_f1": 0.947,
+        "weighted_f1": 0.9496,
+        "precision_elevated": 0.9643,
+        "recall_elevated": 0.9529,
+        "confusion_matrix": [
+          [
+            152,
+            9
+          ],
+          [
+            12,
+            243
+          ]
+        ]
+      }
+    },
+    "random_forest_feature_importances": {
+      "lag_1w_cases": 0.3125,
+      "lag_2w_cases": 0.2477,
+      "rolling_4w_cases": 0.2043,
+      "lag_4w_cases": 0.1263,
+      "lag_2w_humidity": 0.0546,
+      "rolling_4w_rain": 0.0279,
+      "lag_2w_temp": 0.0154,
+      "lag_2w_rain": 0.0113
+    },
+    "limitations": [
+      "Uses secondary third-party transcription of DGHS daily press releases (2022\u20132024) rather than an official live DGHS division API.",
+      "Trained on 2022\u20132023 (including the record 2023 epidemic) and tested on 2024; 2025\u20132026 live division daily ground truth is not yet connected for live forecasting.",
+      "Weather is sampled at division-capital centroids, which smooths intra-division microclimates.",
+      "Hospitalized admission counts reflect healthcare-seeking behavior and reporting lag rather than total community infections."
+    ]
+  },
+  "national_weekly_experiment": {
+    "supported": true,
+    "scope": "National-level weekly classification prototype (DGHS HEOC 2023\u20132025)",
+    "target_definition": "Elevated National Week (dengue_cases >= 844 cases, derived strictly from 2023\u20132024 training median)",
+    "split_strategy": "Chronological split (Train: 2023\u20132024, Test: 2025) \u2014 no random shuffling",
+    "train_rows": 100,
+    "test_rows": 52,
+    "train_positive_rate": 0.5,
+    "test_positive_rate": 0.4808,
+    "features_used": [
+      "lag_1w_cases",
+      "lag_2w_cases",
+      "lag_4w_cases",
+      "rolling_4w_cases",
+      "lag_2w_temp",
+      "lag_2w_rain",
+      "lag_2w_humidity",
+      "rolling_4w_rain"
+    ],
+    "models": {
+      "most_frequent_baseline": {
+        "accuracy": 0.5192,
+        "macro_f1": 0.3418,
+        "weighted_f1": 0.3549,
+        "precision_elevated": 0.0,
+        "recall_elevated": 0.0,
+        "confusion_matrix": [
+          [
+            27,
+            0
+          ],
+          [
+            25,
+            0
+          ]
+        ]
+      },
+      "persistence_lag1_baseline": {
+        "accuracy": 0.8846,
+        "macro_f1": 0.8844,
+        "weighted_f1": 0.8846,
+        "precision_elevated": 0.88,
+        "recall_elevated": 0.88,
+        "confusion_matrix": [
+          [
+            24,
+            3
+          ],
+          [
+            3,
+            22
+          ]
+        ]
+      },
+      "logistic_regression": {
+        "accuracy": 0.9615,
+        "macro_f1": 0.9615,
+        "weighted_f1": 0.9615,
+        "precision_elevated": 0.9259,
+        "recall_elevated": 1.0,
+        "confusion_matrix": [
+          [
+            25,
+            2
+          ],
+          [
+            0,
+            25
+          ]
+        ]
+      },
+      "random_forest": {
+        "accuracy": 0.9423,
+        "macro_f1": 0.9423,
+        "weighted_f1": 0.9422,
+        "precision_elevated": 0.8929,
+        "recall_elevated": 1.0,
+        "confusion_matrix": [
+          [
+            24,
+            3
+          ],
+          [
+            0,
+            25
+          ]
+        ]
+      }
+    },
+    "random_forest_feature_importances": {
+      "lag_1w_cases": 0.3017,
+      "lag_2w_cases": 0.2685,
+      "rolling_4w_cases": 0.1493,
+      "lag_4w_cases": 0.1422,
+      "lag_2w_humidity": 0.0786,
+      "rolling_4w_rain": 0.0314,
+      "lag_2w_temp": 0.0184,
+      "lag_2w_rain": 0.0098
+    },
+    "limitations": [
+      "Small sample size (100 train weeks, 52 test weeks) across only 3 calendar years (2023\u20132025).",
+      "National aggregate only: weather taken from central Bangladesh (Dhaka coordinates) cannot represent regional spatial heterogeneity.",
+      "Hospitalized DGHS admissions reflect reporting delays and exclude mild non-hospitalized infections."
+    ]
+  }
+}

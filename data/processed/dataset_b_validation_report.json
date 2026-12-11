@@ -1,0 +1,200 @@
+{
+  "generated_at": "2026-12-10T16:51:50Z",
+  "file_path": "C:\\Users\\HomePC\\.gemini\\antigravity\\scratch\\dengueguard-bd\\data\\raw\\dghs-cleanpulse\\data\\bronze\\mendeley\\B\\v2\\dataset.xlsx",
+  "provenance_and_licensing": {
+    "doi": "10.17632/cgwjshkx5k.2",
+    "license": "CC BY 4.0",
+    "source_url": "https://data.mendeley.com/public-files/datasets/cgwjshkx5k/files/603c72d9-a6b2-441d-9f3b-552ebbda30b8/file_downloaded",
+    "sha256_expected": "6c59b315619c828f3eb8ca96f396c4af6e93c01ab5007f3e1976bd360f2594a6",
+    "sha256_verified_match": true,
+    "fetched_at_utc": "2026-11-15T13:49:45.789179+00:00",
+    "nature_of_source": "Secondary monthly division-level compilation (Hasan, Ifti & Ifty, Mendeley Data v2) \u2014 NOT an official DGHS raw feed."
+  },
+  "workbook_structure": {
+    "worksheets": [
+      "Sheet1"
+    ],
+    "raw_column_names": [
+      "Division",
+      "Year",
+      "Month",
+      "Pollution",
+      "Density",
+      "Infected",
+      "Death",
+      "temperature",
+      "Humidity",
+      "Pressure ",
+      "Class"
+    ],
+    "column_definitions_observed": {
+      "Division": "Bangladesh administrative division (merged cells across 12-month blocks; includes trailing whitespace e.g. 'Dhaka ')",
+      "Year": "Calendar year (merged cells across 12-month blocks, 2020\u20132025)",
+      "Month": "Full English month name (January\u2013December)",
+      "Pollution": "Categorical label (Low/Medium/High)",
+      "Density": "Categorical population density label (Low/Medium/High)",
+      "Infected": "Monthly reported dengue cases (integer)",
+      "Death": "Monthly reported dengue deaths (integer)",
+      "temperature": "String with unit suffix e.g. '19\\xa0\u00b0C'",
+      "Humidity": "Decimal fraction 0\u20131 e.g. 0.80",
+      "Pressure ": "Trailing space in header; string with unit e.g. '1017 mbar'",
+      "Class": "Pre-assigned categorical risk label (Low/Medium/High) inside raw workbook"
+    },
+    "merge_cell_count": 56,
+    "raw_data_rows": 576,
+    "raw_null_divisions_before_ffill": 568,
+    "raw_null_years_before_ffill": 528
+  },
+  "coverage_and_quality": {
+    "granularity": "Monthly (NOT daily or weekly \u2014 cannot support weekly 2\u20134 week ahead forecasting without fabrication)",
+    "years_covered": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "divisions_covered": [
+      "Barishal",
+      "Chattogram",
+      "Dhaka",
+      "Khulna",
+      "Mymensingh",
+      "Rajshahi",
+      "Rangpur",
+      "Sylhet"
+    ],
+    "raw_division_strings": [
+      "Barishal",
+      "Chattogram",
+      "Dhaka ",
+      "Khulna",
+      "Mymensingh",
+      "Rajshahi",
+      "Rangpur",
+      "Sylhet"
+    ],
+    "inconsistent_names_or_formatting": [
+      "Trailing whitespace on Division strings (e.g. 'Dhaka ')",
+      "Trailing whitespace on column header 'Pressure '",
+      "Merged cells leaving 528 Division and Year cells blank before forward-fill",
+      "Non-breaking space + unit string in temperature ('19\\xa0\u00b0C') and pressure ('1017 mbar')"
+    ],
+    "missing_cells_after_ffill": {
+      "Division_canonical": 0,
+      "Year_num": 0,
+      "Month_num": 0,
+      "Infected_num": 0,
+      "Death_num": 0
+    },
+    "duplicate_division_year_month_rows": 0,
+    "expected_division_year_months": 576,
+    "actual_valid_rows": 576,
+    "missing_periods_count": 0,
+    "missing_periods_detail": []
+  },
+  "cross_source_comparison": {
+    "annual_vs_dghs_heoc": [
+      {
+        "year": 2020,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 1406,
+        "dataset_b_deaths": 7,
+        "dghs_heoc_annual_cases": 1405,
+        "abs_diff": 1,
+        "pct_diff": 0.07
+      },
+      {
+        "year": 2021,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 28428,
+        "dataset_b_deaths": 106,
+        "dghs_heoc_annual_cases": 28429,
+        "abs_diff": -1,
+        "pct_diff": -0.0
+      },
+      {
+        "year": 2022,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 65081,
+        "dataset_b_deaths": 282,
+        "dghs_heoc_annual_cases": 62382,
+        "abs_diff": 2699,
+        "pct_diff": 4.33
+      },
+      {
+        "year": 2023,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 323971,
+        "dataset_b_deaths": 1697,
+        "dghs_heoc_annual_cases": 321017,
+        "abs_diff": 2954,
+        "pct_diff": 0.92
+      },
+      {
+        "year": 2024,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 101252,
+        "dataset_b_deaths": 575,
+        "dghs_heoc_annual_cases": 101211,
+        "abs_diff": 41,
+        "pct_diff": 0.04
+      },
+      {
+        "year": 2025,
+        "dataset_b_rows": 96,
+        "dataset_b_infected": 101171,
+        "dataset_b_deaths": 439,
+        "dghs_heoc_annual_cases": 102861,
+        "abs_diff": -1690,
+        "pct_diff": -1.64
+      }
+    ],
+    "division_month_2022_2024_vs_dataset_a": {
+      "joined_division_months": 288,
+      "exact_matches": 221,
+      "exact_match_pct": 76.74,
+      "within_5pct_count": 250,
+      "within_5pct_pct": 86.81
+    },
+    "top_5_monthly_diffs_vs_dghs_heoc_2023_2025": [
+      {
+        "year": 2025,
+        "month": 12,
+        "dataset_b_cases": 6786,
+        "dghs_heoc_cases": 24535,
+        "abs_diff": 17749
+      },
+      {
+        "year": 2025,
+        "month": 10,
+        "dataset_b_cases": 22520,
+        "dghs_heoc_cases": 15862,
+        "abs_diff": 6658
+      },
+      {
+        "year": 2025,
+        "month": 9,
+        "dataset_b_cases": 15866,
+        "dghs_heoc_cases": 10496,
+        "abs_diff": 5370
+      },
+      {
+        "year": 2025,
+        "month": 7,
+        "dataset_b_cases": 10684,
+        "dghs_heoc_cases": 5949,
+        "abs_diff": 4735
+      },
+      {
+        "year": 2025,
+        "month": 6,
+        "dataset_b_cases": 5951,
+        "dghs_heoc_cases": 1773,
+        "abs_diff": 4178
+      }
+    ]
+  },
+  "ingestion_decision": "KEEP SEPARATE / DO NOT MERGE INTO WEEKLY FORECASTING PIPELINE: Dataset B provides valuable 2020\u20132025 monthly reconciliation context (showing 2020\u20132021 divisions and 2025 monthly deaths), but it is monthly-only, has discrepancies vs DGHS HEOC/Dataset A (e.g., 2022: +4.3% vs DGHS, 2025: -1.6% vs DGHS; 221/288 exact division-month matches with Dataset A), and cannot be disaggregated to weekly observations without inventing data."
+}

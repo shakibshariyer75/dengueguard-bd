@@ -1,0 +1,27 @@
+# Secrets & environment files (NEVER commit .env)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local SQLite database & local raw uploaded CSV files
+data/dengueguard.db
+data/dengueguard.db-*
+data/uploads/raw/*
+!data/uploads/raw/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Raw research source datasets (keep locally, do not commit)
+/data/raw/

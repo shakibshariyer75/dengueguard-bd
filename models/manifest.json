@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-12-10T17:08:38Z",
+  "models": [
+    {
+      "horizon_weeks": 2,
+      "artifact_file": "models\\ew_research_v1_2w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 258.75,
+      "required_features": [
+        "cases_t",
+        "cases_t_minus_1",
+        "cases_t_minus_2",
+        "cases_t_minus_3",
+        "rolling_4w_cases_t",
+        "case_momentum_1w",
+        "temp_mean_t",
+        "rain_sum_t",
+        "humidity_mean_t",
+        "temp_mean_t_minus_1",
+        "rain_sum_t_minus_1",
+        "humidity_mean_t_minus_1",
+        "rolling_4w_temp_t",
+        "rolling_4w_rain_t",
+        "rolling_4w_humidity_t"
+      ],
+      "calibration_acceptable": true,
+      "holdout_raw_brier": 0.0343,
+      "holdout_calibrated_brier": 0.0542
+    },
+    {
+      "horizon_weeks": 3,
+      "artifact_file": "models\\ew_research_v1_3w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 255.0,
+      "required_features": [
+        "cases_t",
+        "cases_t_minus_1",
+        "cases_t_minus_2",
+        "cases_t_minus_3",
+        "rolling_4w_cases_t",
+        "case_momentum_1w",
+        "temp_mean_t",
+        "rain_sum_t",
+        "humidity_mean_t",
+        "temp_mean_t_minus_1",
+        "rain_sum_t_minus_1",
+        "humidity_mean_t_minus_1",
+        "rolling_4w_temp_t",
+        "rolling_4w_rain_t",
+        "rolling_4w_humidity_t"
+      ],
+      "calibration_acceptable": true,
+      "holdout_raw_brier": 0.0491,
+      "holdout_calibrated_brier": 0.058
+    },
+    {
+      "horizon_weeks": 4,
+      "artifact_file": "models\\ew_research_v1_4w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 243.25,
+      "required_features": [
+        "cases_t",
+        "cases_t_minus_1",
+        "cases_t_minus_2",
+        "cases_t_minus_3",
+        "rolling_4w_cases_t",
+        "case_momentum_1w",
+        "temp_mean_t",
+        "rain_sum_t",
+        "humidity_mean_t",
+        "temp_mean_t_minus_1",
+        "rain_sum_t_minus_1",
+        "humidity_mean_t_minus_1",
+        "rolling_4w_temp_t",
+        "rolling_4w_rain_t",
+        "rolling_4w_humidity_t"
+      ],
+      "calibration_acceptable": true,
+      "holdout_raw_brier": 0.0646,
+      "holdout_calibrated_brier": 0.0611
+    }
+  ]
+}

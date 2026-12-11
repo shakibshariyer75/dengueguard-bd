@@ -1,0 +1,73 @@
+{
+  "generated_at": "2026-12-10T17:23:59Z",
+  "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+  "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+  "datasets": {
+    "dghs_annual_national": {
+      "dataset_key": "dghs_annual_national",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2018\u20132026",
+      "geographic_level": "National (Bangladesh)",
+      "record_count": 9,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Hospitalized dengue admissions by year. 2026 is year-to-date snapshot (up to June 2026)."
+    },
+    "dghs_monthly_national": {
+      "dataset_key": "dghs_monthly_national",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2023-01 to 2025-12",
+      "geographic_level": "National (Bangladesh)",
+      "record_count": 36,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Monthly admitted dengue cases 2023\u20132025. Note: Jan 2025 reports 6 cases in DGHS embedded series."
+    },
+    "dghs_weekly_national": {
+      "dataset_key": "dghs_weekly_national",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2023 W01 to 2025 W55",
+      "geographic_level": "National (Bangladesh)",
+      "record_count": 159,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Weekly national admitted cases. Raw 2025 series includes W53\u2013W55 and W01=0."
+    },
+    "dghs_daily_2026": {
+      "dataset_key": "dghs_daily_2026",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2026-01-01 to 2026-06-03",
+      "geographic_level": "National (Bangladesh)",
+      "record_count": 154,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Daily national admitted cases Jan\u2013Jun 2026."
+    },
+    "dghs_division_2026": {
+      "dataset_key": "dghs_division_2026",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2026-01-01 to 2026-06-03 (YTD Snapshot)",
+      "geographic_level": "Division (8 Administrative Divisions of Bangladesh)",
+      "record_count": 8,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Excluded unverified raw typo row 'Raishahi' (3 cases) without inventing/merging unconfirmed counts; matches DGHS official 8-division mapping."
+    },
+    "dghs_weekly_division_2026": {
+      "dataset_key": "dghs_weekly_division_2026",
+      "source_name": "DGHS Bangladesh HEOC Dengue Dynamic Dashboard (archived snapshot via bangladesh-dengue-2018-2025)",
+      "source_url": "https://dashboard.dghs.gov.bd/pages/heoc_dengue_v1.php",
+      "date_range": "2026 W01 to W22",
+      "geographic_level": "Division (8 Administrative Divisions of Bangladesh)",
+      "record_count": 176,
+      "missing_count": 0,
+      "duplicate_count": 0,
+      "notes": "Normalized spelling 'Barisal' -> 'Barishal'. Covers 22 weeks across 8 divisions."
+    }
+  }
+}

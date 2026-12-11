@@ -1,0 +1,322 @@
+{
+  "generated_at": "2026-12-10T17:08:38Z",
+  "model_version": "ew-research-v1-calibrated",
+  "feature_schema": {
+    "ordered_features": [
+      "cases_t",
+      "cases_t_minus_1",
+      "cases_t_minus_2",
+      "cases_t_minus_3",
+      "rolling_4w_cases_t",
+      "case_momentum_1w",
+      "temp_mean_t",
+      "rain_sum_t",
+      "humidity_mean_t",
+      "temp_mean_t_minus_1",
+      "rain_sum_t_minus_1",
+      "humidity_mean_t_minus_1",
+      "rolling_4w_temp_t",
+      "rolling_4w_rain_t",
+      "rolling_4w_humidity_t"
+    ],
+    "dengue_features": [
+      "cases_t",
+      "cases_t_minus_1",
+      "cases_t_minus_2",
+      "cases_t_minus_3",
+      "rolling_4w_cases_t",
+      "case_momentum_1w"
+    ],
+    "weather_features": [
+      "temp_mean_t",
+      "rain_sum_t",
+      "humidity_mean_t",
+      "temp_mean_t_minus_1",
+      "rain_sum_t_minus_1",
+      "humidity_mean_t_minus_1",
+      "rolling_4w_temp_t",
+      "rolling_4w_rain_t",
+      "rolling_4w_humidity_t"
+    ],
+    "constraints": {
+      "cases_non_negative": [
+        "cases_t",
+        "cases_t_minus_1",
+        "cases_t_minus_2",
+        "cases_t_minus_3",
+        "rolling_4w_cases_t"
+      ],
+      "humidity_range_0_100": [
+        "humidity_mean_t",
+        "humidity_mean_t_minus_1",
+        "rolling_4w_humidity_t"
+      ],
+      "rain_non_negative": [
+        "rain_sum_t",
+        "rain_sum_t_minus_1",
+        "rolling_4w_rain_t"
+      ],
+      "allow_missing": false
+    }
+  },
+  "horizons": {
+    "2w_ahead": {
+      "horizon_weeks": 2,
+      "artifact_file": "models\\ew_research_v1_2w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 258.75,
+      "feature_count": 15,
+      "calibration_metadata": {
+        "calibrated_on": "2022-W01 to 2023-W52 via TimeSeriesSplit(n_splits=3) \u2014 zero 2024 leakage",
+        "calibration_method": "sigmoid (Platt Scaling)",
+        "calibration_acceptable": true,
+        "validation_2022_to_2023": {
+          "val_2023_raw_brier": 0.0609,
+          "val_2023_raw_ece": 0.0409,
+          "val_2023_h2_raw_brier": 0.1111,
+          "val_2023_h2_sigmoid_brier": 0.3952
+        },
+        "holdout_2024": {
+          "raw_rf": {
+            "brier_score": 0.0343,
+            "ece": 0.0606,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0001,
+                0.0076,
+                0.0437,
+                0.2742,
+                0.8774
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.0482,
+                0.9036
+              ]
+            }
+          },
+          "calibrated_sigmoid_rf": {
+            "brier_score": 0.0542,
+            "ece": 0.1053,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0004,
+                0.0176,
+                0.0931,
+                0.3378,
+                0.6992
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1084,
+                0.8434
+              ]
+            }
+          },
+          "calibrated_isotonic_rf": {
+            "brier_score": 0.0552,
+            "ece": 0.0693,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0,
+                0.027,
+                0.0472,
+                0.3677,
+                0.9156
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1429,
+                0.8375
+              ]
+            }
+          }
+        },
+        "limitations": [
+          "Chronological TimeSeriesSplit calibration maintains Brier < 0.08 on 2024 holdout, though Raw RF achieves slightly lower Brier because 2023's extreme epidemic surge (pos rate 0.356) shifts fitted sigmoid probabilities upward relative to 2022 (0.138) and 2024 (0.19).",
+          "Quantile calibration bins on 416 holdout observations have ~83 samples per bin; extreme probability tails remain uncertain.",
+          "Secondary DGHS press-release transcription and division-centroid weather limit sub-division precision."
+        ]
+      }
+    },
+    "3w_ahead": {
+      "horizon_weeks": 3,
+      "artifact_file": "models\\ew_research_v1_3w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 255.0,
+      "feature_count": 15,
+      "calibration_metadata": {
+        "calibrated_on": "2022-W01 to 2023-W52 via TimeSeriesSplit(n_splits=3) \u2014 zero 2024 leakage",
+        "calibration_method": "sigmoid (Platt Scaling)",
+        "calibration_acceptable": true,
+        "validation_2022_to_2023": {
+          "val_2023_raw_brier": 0.0712,
+          "val_2023_raw_ece": 0.0452,
+          "val_2023_h2_raw_brier": 0.1292,
+          "val_2023_h2_sigmoid_brier": 0.4816
+        },
+        "holdout_2024": {
+          "raw_rf": {
+            "brier_score": 0.0491,
+            "ece": 0.0849,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0004,
+                0.0162,
+                0.0675,
+                0.3686,
+                0.8789
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1084,
+                0.8434
+              ]
+            }
+          },
+          "calibrated_sigmoid_rf": {
+            "brier_score": 0.058,
+            "ece": 0.1021,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0003,
+                0.023,
+                0.1321,
+                0.3645,
+                0.7303
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1084,
+                0.8434
+              ]
+            }
+          },
+          "calibrated_isotonic_rf": {
+            "brier_score": 0.0654,
+            "ece": 0.0955,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0,
+                0.0482,
+                0.1092,
+                0.4207,
+                0.9224
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1609,
+                0.8228
+              ]
+            }
+          }
+        },
+        "limitations": [
+          "Chronological TimeSeriesSplit calibration maintains Brier < 0.08 on 2024 holdout, though Raw RF achieves slightly lower Brier because 2023's extreme epidemic surge (pos rate 0.358) shifts fitted sigmoid probabilities upward relative to 2022 (0.141) and 2024 (0.19).",
+          "Quantile calibration bins on 416 holdout observations have ~83 samples per bin; extreme probability tails remain uncertain.",
+          "Secondary DGHS press-release transcription and division-centroid weather limit sub-division precision."
+        ]
+      }
+    },
+    "4w_ahead": {
+      "horizon_weeks": 4,
+      "artifact_file": "models\\ew_research_v1_4w.joblib",
+      "model_version": "ew-research-v1-calibrated",
+      "training_period": "2022-W01 to 2023-W52",
+      "threshold": 243.25,
+      "feature_count": 15,
+      "calibration_metadata": {
+        "calibrated_on": "2022-W01 to 2023-W52 via TimeSeriesSplit(n_splits=3) \u2014 zero 2024 leakage",
+        "calibration_method": "sigmoid (Platt Scaling)",
+        "calibration_acceptable": true,
+        "validation_2022_to_2023": {
+          "val_2023_raw_brier": 0.0844,
+          "val_2023_raw_ece": 0.0595,
+          "val_2023_h2_raw_brier": 0.1487,
+          "val_2023_h2_sigmoid_brier": 0.444
+        },
+        "holdout_2024": {
+          "raw_rf": {
+            "brier_score": 0.0646,
+            "ece": 0.1034,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0008,
+                0.0226,
+                0.0984,
+                0.4625,
+                0.8934
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1446,
+                0.8434
+              ]
+            }
+          },
+          "calibrated_sigmoid_rf": {
+            "brier_score": 0.0611,
+            "ece": 0.1191,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0058,
+                0.0458,
+                0.174,
+                0.4016,
+                0.7869
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1084,
+                0.8795
+              ]
+            }
+          },
+          "calibrated_isotonic_rf": {
+            "brier_score": 0.0809,
+            "ece": 0.1278,
+            "curve": {
+              "mean_predicted_prob": [
+                0.0,
+                0.0369,
+                0.174,
+                0.5177,
+                0.9336
+              ],
+              "fraction_of_positives": [
+                0.0,
+                0.0,
+                0.0,
+                0.1446,
+                0.8434
+              ]
+            }
+          }
+        },
+        "limitations": [
+          "Chronological TimeSeriesSplit calibration maintains Brier < 0.08 on 2024 holdout, though Raw RF achieves slightly lower Brier because 2023's extreme epidemic surge (pos rate 0.361) shifts fitted sigmoid probabilities upward relative to 2022 (0.15) and 2024 (0.197).",
+          "Quantile calibration bins on 416 holdout observations have ~83 samples per bin; extreme probability tails remain uncertain.",
+          "Secondary DGHS press-release transcription and division-centroid weather limit sub-division precision."
+        ]
+      }
+    }
+  }
+}
