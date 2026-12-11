@@ -518,15 +518,7 @@ class DengueGuardTestCase(unittest.TestCase):
         vercel_cfg = json.loads((config_module.BASE_DIR / "vercel.json").read_text(encoding="utf-8"))
         self.assertIn("backend/app.py", vercel_cfg["functions"])
         self.assertNotIn("api/index.py", vercel_cfg["functions"])
-
-        rewrites = vercel_cfg["rewrites"]
-        self.assertEqual(len(rewrites), 3)
-        for rw in rewrites:
-            self.assertNotEqual(rw["destination"], "/api/index")
-        rewrite_sources = {rw["source"]: rw["destination"] for rw in rewrites}
-        self.assertEqual(rewrite_sources["/css/(.*)"], "/frontend/css/$1")
-        self.assertEqual(rewrite_sources["/js/(.*)"], "/frontend/js/$1")
-        self.assertEqual(rewrite_sources["/assets/(.*)"], "/frontend/assets/$1")
+        self.assertNotIn("rewrites", vercel_cfg)
 
         for rel in (
             "pyproject.toml",
@@ -567,18 +559,47 @@ class DengueGuardTestCase(unittest.TestCase):
         self.assertIn(b"DengueGuard BD", root_res.data)
         root_res.close()
 
-        # Verify static frontend assets and key API routes resolve 200, while unknown API returns 404
-        for static_url in (
-            "/css/style.css",
-            "/js/app.js",
-            "/js/charts.js",
-            "/js/dashboard.js",
-            "/js/map.js",
-            "/assets/images/logo-mark.svg",
+        # Verify static CSS, JS, and SVG logo resolve 200 with real MIME/content (never index.html)
+        css_res = self.client.get("/css/style.css")
+        self.assertEqual(css_res.status_code, 200)
+        self.assertIn("text/css", css_res.content_type)
+        self.assertIn(b"--navy", css_res.data)
+        self.assertNotIn(b"<!DOCTYPE html>", css_res.data)
+        self.assertNotIn("immutable", css_res.headers.get("Cache-Control", ""))
+        css_res.close()
+
+        for js_url in ("/js/app.js", "/js/charts.js", "/js/dashboard.js", "/js/map.js"):
+            js_res = self.client.get(js_url)
+            self.assertEqual(js_res.status_code, 200, f"JS asset failed: {js_url}")
+            self.assertIn("javascript", js_res.content_type)
+            self.assertNotIn(b"<!DOCTYPE html>", js_res.data)
+            self.assertNotIn("immutable", js_res.headers.get("Cache-Control", ""))
+            js_res.close()
+
+        logo_res = self.client.get("/assets/images/logo-mark.svg")
+        self.assertEqual(logo_res.status_code, 200)
+        self.assertIn("image/svg+xml", logo_res.content_type)
+        self.assertIn(b"<svg", logo_res.data)
+        self.assertNotIn(b"<!DOCTYPE html>", logo_res.data)
+        logo_res.close()
+
+        # Missing static assets must return HTTP 404, NOT index.html fallback
+        for missing_asset in (
+            "/css/nonexistent.css",
+            "/js/nonexistent.js",
+            "/assets/images/nonexistent.svg",
+            "/frontend/css/style.css",
         ):
-            st_res = self.client.get(static_url)
-            self.assertEqual(st_res.status_code, 200, f"Static route failed: {static_url}")
-            st_res.close()
+            m_res = self.client.get(missing_asset)
+            self.assertEqual(m_res.status_code, 404, f"Missing asset did not 404: {missing_asset}")
+            self.assertNotIn(b"<!DOCTYPE html>", m_res.data)
+            m_res.close()
+
+        # Legitimate non-file SPA route falls back cleanly to index.html
+        spa_res = self.client.get("/overview")
+        self.assertEqual(spa_res.status_code, 200)
+        self.assertIn(b"DengueGuard BD", spa_res.data)
+        spa_res.close()
 
         for api_url in (
             "/api/dashboard",

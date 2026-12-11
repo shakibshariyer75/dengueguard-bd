@@ -587,15 +587,51 @@ def api_alerts():
     )
 
 
+_STATIC_MIME_OVERRIDES = {
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon",
+    ".json": "application/json",
+}
+_STATIC_ASSET_EXTENSIONS = set(_STATIC_MIME_OVERRIDES.keys()) | {".gif", ".woff", ".woff2", ".ttf", ".map"}
+
+
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def serve_frontend(path: str):
-    if path.startswith("api/"):
+    clean_path = path.lstrip("/")
+    if clean_path.startswith("api/"):
         return jsonify({"error": "API endpoint not found."}), 404
-    target = FRONTEND_DIR / path if path else FRONTEND_DIR / "index.html"
-    if target.is_file():
-        return send_from_directory(FRONTEND_DIR, path or "index.html")
-    return send_from_directory(FRONTEND_DIR, "index.html")
+
+    frontend_root = FRONTEND_DIR.resolve()
+    if clean_path:
+        candidate = (frontend_root / clean_path).resolve()
+        if candidate != frontend_root and not candidate.is_relative_to(frontend_root):
+            return jsonify({"error": "Static asset not found."}), 404
+
+        if candidate.is_file():
+            ext = candidate.suffix.lower()
+            mimetype = _STATIC_MIME_OVERRIDES.get(ext)
+            resp = send_from_directory(FRONTEND_DIR, clean_path, mimetype=mimetype)
+            if clean_path != "index.html":
+                resp.headers["Cache-Control"] = "public, max-age=300"
+            else:
+                resp.headers["Cache-Control"] = "no-cache"
+            return resp
+
+        if Path(clean_path).suffix.lower() in _STATIC_ASSET_EXTENSIONS or clean_path.startswith(
+            ("css/", "js/", "assets/")
+        ):
+            return jsonify({"error": "Static asset not found."}), 404
+
+    resp = send_from_directory(FRONTEND_DIR, "index.html")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 if __name__ == "__main__":
