@@ -5,9 +5,10 @@ import os
 import sys
 from pathlib import Path
 from typing import Any, Dict
+from xml.sax.saxutils import escape as xml_escape
 
 import pandas as pd
-from flask import Flask, g, jsonify, redirect, request, send_from_directory
+from flask import Flask, Response, g, jsonify, redirect, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Ensure project root is importable regardless of launch directory
@@ -39,6 +40,7 @@ from backend.config import (
     SUPPORTED_FORECAST_HORIZONS,
     get_app_env,
     is_production_mode,
+    is_vercel_runtime,
 )
 from backend.data_pipeline import SOURCE_NAME as DGHS_SOURCE_NAME, run_dghs_cleaning_pipeline
 from backend.dataset_b_audit import run_dataset_b_investigation
@@ -597,8 +599,56 @@ _STATIC_MIME_OVERRIDES = {
     ".webp": "image/webp",
     ".ico": "image/x-icon",
     ".json": "application/json",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8",
 }
 _STATIC_ASSET_EXTENSIONS = set(_STATIC_MIME_OVERRIDES.keys()) | {".gif", ".woff", ".woff2", ".ttf", ".map"}
+
+
+def _get_public_origin() -> str:
+    origin = request.url_root.rstrip("/")
+    if (
+        request.is_secure
+        or request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https"
+        or is_production_mode()
+        or is_vercel_runtime()
+    ):
+        if origin.startswith("http://"):
+            origin = "https://" + origin[len("http://") :]
+    return origin
+
+
+@app.route("/robots.txt", methods=["GET"])
+def robots_txt():
+    origin = _get_public_origin()
+    body = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /api/admin/\n"
+        "\n"
+        f"Sitemap: {origin}/sitemap.xml\n"
+    )
+    resp = Response(body, status=200, mimetype="text/plain; charset=utf-8")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/sitemap.xml", methods=["GET"])
+def sitemap_xml():
+    origin = xml_escape(_get_public_origin())
+    xml_body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{origin}/</loc>\n"
+        "    <changefreq>weekly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    resp = Response(xml_body, status=200, mimetype="application/xml; charset=utf-8")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
 
 
 @app.route("/", defaults={"path": ""})

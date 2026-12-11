@@ -4,10 +4,14 @@ import importlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 import tomllib
 import unittest
+import xml.etree.ElementTree as ET
 from datetime import date, timedelta
+from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -616,6 +620,198 @@ class DengueGuardTestCase(unittest.TestCase):
         missing_api = self.client.get("/api/nonexistent-endpoint")
         self.assertEqual(missing_api.status_code, 404)
         self.assertEqual(missing_api.get_json()["error"], "API endpoint not found.")
+
+    def test_seo_robots_sitemap_and_html_crawlability(self) -> None:
+        # 1. /robots.txt returns HTTP 200 plain text with valid directives and HTTPS origin when forwarded
+        rob_res = self.client.get(
+            "/robots.txt",
+            headers={
+                "X-Forwarded-Proto": "https",
+                "X-Forwarded-Host": "dengueguard-bd.vercel.app",
+                "Host": "dengueguard-bd.vercel.app",
+            },
+        )
+        self.assertEqual(rob_res.status_code, 200)
+        self.assertTrue(rob_res.content_type.startswith("text/plain"))
+        rob_text = rob_res.data.decode("utf-8")
+        self.assertIn("User-agent: *", rob_text)
+        self.assertIn("Allow: /", rob_text)
+        self.assertIn("Disallow: /api/admin/", rob_text)
+        self.assertIn("Sitemap: https://dengueguard-bd.vercel.app/sitemap.xml", rob_text)
+        self.assertNotIn("<!DOCTYPE html>", rob_text)
+        self.assertNotIn("immutable", rob_res.headers.get("Cache-Control", ""))
+        rob_res.close()
+
+        # 2. /sitemap.xml returns HTTP 200 valid XML with verified public URL and HTTPS origin
+        sm_res = self.client.get(
+            "/sitemap.xml",
+            headers={
+                "X-Forwarded-Proto": "https",
+                "X-Forwarded-Host": "dengueguard-bd.vercel.app",
+                "Host": "dengueguard-bd.vercel.app",
+            },
+        )
+        self.assertEqual(sm_res.status_code, 200)
+        self.assertIn("application/xml", sm_res.content_type)
+        self.assertNotIn("immutable", sm_res.headers.get("Cache-Control", ""))
+        root_xml = ET.fromstring(sm_res.data)
+        self.assertEqual(root_xml.tag, "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset")
+        locs = [el.text for el in root_xml.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        self.assertEqual(locs, ["https://dengueguard-bd.vercel.app/"])
+        sm_res.close()
+
+        # Verify listed public path resolves HTTP 200 locally
+        loc_path = locs[0].replace("https://dengueguard-bd.vercel.app", "") or "/"
+        check_loc = self.client.get(loc_path)
+        self.assertEqual(check_loc.status_code, 200)
+        check_loc.close()
+
+        # 3. Missing .txt and .xml paths must return HTTP 404, never index.html
+        for missing_doc in ("/missing.txt", "/unknown.xml"):
+            miss_res = self.client.get(missing_doc)
+            self.assertEqual(miss_res.status_code, 404, f"Expected 404 for {missing_doc}")
+            self.assertNotIn(b"<!DOCTYPE html>", miss_res.data)
+            miss_res.close()
+
+        # 4. Homepage HTML contains meta description and every <a> link has a valid crawlable href
+        class _SeoHtmlParser(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.meta_descriptions = []
+                self.anchors = []
+
+            def handle_starttag(self, tag, attrs):
+                attr_map = dict(attrs)
+                if tag == "meta" and attr_map.get("name", "").lower() == "description":
+                    self.meta_descriptions.append(attr_map.get("content", ""))
+                elif tag == "a":
+                    self.anchors.append(attr_map)
+
+        home_res = self.client.get("/")
+        self.assertEqual(home_res.status_code, 200)
+        parser = _SeoHtmlParser()
+        parser.feed(home_res.data.decode("utf-8"))
+        home_res.close()
+
+        self.assertEqual(len(parser.meta_descriptions), 1)
+        desc = parser.meta_descriptions[0].strip()
+        self.assertGreaterEqual(len(desc), 40)
+        self.assertIn("DengueGuard BD", desc)
+
+        self.assertGreaterEqual(len(parser.anchors), 11)
+        query_hrefs = []
+        for a in parser.anchors:
+            href = a.get("href", "").strip()
+            self.assertTrue(href, f"Anchor missing href attribute: {a}")
+            self.assertNotEqual(href, "#", f"Uncrawlable '#' href on anchor: {a}")
+            self.assertFalse(href.lower().startswith("javascript:"), f"Uncrawlable javascript: href: {a}")
+            if href.startswith("/?page="):
+                query_hrefs.append(href)
+
+        self.assertEqual(len(query_hrefs), 7)
+        for q_href in query_hrefs:
+            q_res = self.client.get(q_href)
+            self.assertEqual(q_res.status_code, 200, f"Footer link failed: {q_href}")
+            q_res.close()
+
+    def test_frontend_query_page_initialization(self) -> None:
+        node_bin = shutil.which("node")
+        self.assertIsNotNone(node_bin, "Node.js required to execute app.js query routing unit tests.")
+        app_js_path = (config_module.FRONTEND_DIR / "js" / "app.js").as_posix()
+        node_script = """
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+
+const code = fs.readFileSync(%s, "utf8");
+
+function runInitWithSearch(search) {
+  const rendered = [];
+  const classSets = new Map();
+  function makeEl(id) {
+    if (!classSets.has(id)) {
+      const s = new Set(["hidden"]);
+      classSets.set(id, {
+        classList: {
+          add: (c) => s.add(c),
+          remove: (c) => s.delete(c),
+          toggle: (c, force) => (force ? s.add(c) : s.delete(c)),
+          contains: (c) => s.has(c),
+        },
+        set textContent(v) {},
+        addEventListener: () => {},
+        value: "",
+        dataset: {},
+        style: {},
+      });
+    }
+    return classSets.get(id);
+  }
+  const listeners = {};
+  const sandbox = {
+    URLSearchParams,
+    console,
+    setTimeout: () => {},
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: {
+      getElementById: (id) => makeEl(id),
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+    window: {
+      location: { search },
+      scrollTo: () => {},
+      DengueGuardMap: {
+        initHeroMap: () => rendered.push("map:hero"),
+        invalidateAll: () => {},
+        initFullMap: () => rendered.push("view:map"),
+      },
+      DengueGuardDashboard: {
+        renderOverview: () => rendered.push("view:overview"),
+        renderMlPage: () => rendered.push("view:ai"),
+        renderWeatherPage: () => rendered.push("view:weather"),
+        renderReportsPage: () => rendered.push("view:reports"),
+        renderPreventionPage: () => rendered.push("view:prevention"),
+        renderAlertsPage: () => rendered.push("view:alerts"),
+      },
+    },
+  };
+  sandbox.window.window = sandbox.window;
+  vm.runInNewContext(code, sandbox);
+  sandbox.window.DengueGuardApp.init();
+  return {
+    app: sandbox.window.DengueGuardApp,
+    rendered,
+    landingHidden: makeEl("landing-view").classList.contains("hidden"),
+    shellHidden: makeEl("app-shell").classList.contains("hidden"),
+  };
+}
+
+const allowed = ["overview", "map", "ai", "weather", "reports", "prevention", "alerts"];
+for (const page of allowed) {
+  const res = runInitWithSearch(`?page=${page}`);
+  assert.strictEqual(res.app.getInitialPageFromQuery(`?page=${page}`), page);
+  assert.strictEqual(res.landingHidden, true, `landing should be hidden for ${page}`);
+  assert.strictEqual(res.shellHidden, false, `app-shell should be visible for ${page}`);
+  assert.ok(res.rendered.includes(`view:${page}`), `expected view:${page} rendered`);
+}
+
+for (const bad of ["", "?foo=bar", "?page=unknown", "?page=landing", "?page=__proto__", "?page=<script>"]) {
+  const res = runInitWithSearch(bad);
+  assert.strictEqual(res.app.getInitialPageFromQuery(bad), "landing", `expected landing for ${bad}`);
+  assert.strictEqual(res.landingHidden, false, `landing should be visible for ${bad}`);
+  assert.strictEqual(res.shellHidden, true, `app-shell should be hidden for ${bad}`);
+  assert.ok(res.rendered.includes("map:hero"), `expected hero map rendered for ${bad}`);
+}
+""" % json.dumps(app_js_path)
+
+        proc = subprocess.run(
+            [node_bin, "-e", node_script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, f"Node JS routing test failed:\n{proc.stderr}")
 
     def test_clean_environment_init_storage(self) -> None:
         # Remove SQLite DB completely and verify verify_and_initialize recreates cleanly

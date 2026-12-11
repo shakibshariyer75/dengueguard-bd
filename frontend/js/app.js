@@ -18,6 +18,26 @@ window.DengueGuardApp = (() => {
     alerts: "Early Warning & Advisories",
   };
 
+  const ALLOWED_QUERY_PAGES = new Set([
+    "overview",
+    "map",
+    "ai",
+    "weather",
+    "reports",
+    "prevention",
+    "alerts",
+  ]);
+
+  function getInitialPageFromQuery(search = window.location.search) {
+    try {
+      const params = new URLSearchParams(search || "");
+      const candidate = (params.get("page") || "").trim().toLowerCase();
+      return ALLOWED_QUERY_PAGES.has(candidate) ? candidate : "landing";
+    } catch {
+      return "landing";
+    }
+  }
+
   function showToast(message) {
     const container = document.getElementById("toast-container");
     if (!container) return;
@@ -316,11 +336,12 @@ window.DengueGuardApp = (() => {
     restoreSidebarCollapse();
     bindEvents();
     window.DengueGuardDashboard.renderAlertsPage();
-    navigateTo("landing");
+    navigateTo(getInitialPageFromQuery());
   }
 
   return {
     init,
+    getInitialPageFromQuery,
     showToast,
     navigateTo,
     openMapForDistrict,

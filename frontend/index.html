@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DengueGuard BD — Public Health Surveillance &amp; Weather Intelligence</title>
+  <meta name="description" content="DengueGuard BD public health intelligence platform unifying DGHS dengue surveillance snapshots, NASA POWER daily weather, ADM1 GeoJSON mapping, citizen reporting, and calibrated offline early-warning research." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -228,16 +229,16 @@
         </div>
         <div class="footer-col">
           <h4>Platform</h4>
-          <a onclick="window.DengueGuardApp.navigateTo('overview')">Public Health Dashboard</a>
-          <a onclick="window.DengueGuardApp.navigateTo('map')">Bangladesh Risk Map</a>
-          <a onclick="window.DengueGuardApp.navigateTo('ai')">Risk Analysis (ML)</a>
-          <a onclick="window.DengueGuardApp.navigateTo('weather')">Weather Intelligence</a>
+          <a href="/?page=overview" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('overview')">Public Health Dashboard</a>
+          <a href="/?page=map" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('map')">Bangladesh Risk Map</a>
+          <a href="/?page=ai" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('ai')">Risk Analysis (ML)</a>
+          <a href="/?page=weather" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('weather')">Weather Intelligence</a>
         </div>
         <div class="footer-col">
           <h4>Community</h4>
-          <a onclick="window.DengueGuardApp.navigateTo('reports')">Citizen Reporting</a>
-          <a onclick="window.DengueGuardApp.navigateTo('prevention')">Prevention Center</a>
-          <a onclick="window.DengueGuardApp.navigateTo('alerts')">Alerts &amp; Advisories</a>
+          <a href="/?page=reports" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('reports')">Citizen Reporting</a>
+          <a href="/?page=prevention" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('prevention')">Prevention Center</a>
+          <a href="/?page=alerts" onclick="event.preventDefault(); window.DengueGuardApp.navigateTo('alerts')">Alerts &amp; Advisories</a>
         </div>
         <div class="footer-col">
           <h4>Data Sources</h4>
